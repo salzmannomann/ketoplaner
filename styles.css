@@ -10,9 +10,13 @@
 @font-face { font-family: "IBM Plex Mono"; font-style: normal; font-weight: 600; font-display: swap; src: url(fonts/ibm-plex-mono-600.woff2) format("woff2"); }
 /* Installierte iPhone-App (iOS 26): Unter der Statusleiste liegt ein Unschärfe-Verlauf, der ein Stück in die Seite
    reicht. Kopf, Sheets und Druckleiste rücken dort um --top-gap nach unten, damit Überlinie und Pille scharf bleiben.
-   Im Browser und am Desktop bleibt der Abstand 0. */
+   Im Browser und am Computer bleibt der Abstand 0. */
 :root { --top-gap: 0px; }
 @media (display-mode: standalone) and (max-width: 820px) { :root { --top-gap: 22px; } }
+/* Installierte iPad-App: derselbe Verlauf, wegen der niedrigeren Statusleiste reicht er dort weiter in die Seite (etwa
+   bis 60 px) – sonst stehen „Zurück“, Titel und Knöpfe der Druckleiste im unscharfen Bereich. Nur iOS/iPadOS
+   (-webkit-touch-callout), nicht die installierte App am Computer. */
+@supports (-webkit-touch-callout: none) { @media (display-mode: standalone) and (min-width: 821px) { :root { --top-gap: 32px; } } }
 :root {
   /* Küchenzettel: Papier, Tinte, Linien statt Karten. Farbrollen (verbindlich):
      | Farbe                              | Rolle                                              |
@@ -934,10 +938,11 @@ body[data-view="heute"] .footnote, body.vg-sub .footnote { display: none; }
 @media (min-width: 821px) {
   body { padding-left: 240px; }
   .topbar, .tabbar, .footnote { display: none; }
-  .main { max-width: none; margin: 0; padding: 34px 36px 80px; }
+  /* oben mindestens bis unter den Unschärfe-Verlauf der installierten iPad-App (sonst 34 px wie bisher) */
+  .main { max-width: none; margin: 0; padding: max(34px, calc(env(safe-area-inset-top) + var(--top-gap) + 8px)) 36px 80px; }
   /* Linke Spalte: 240 px, Tintenlinie rechts, läuft mit */
   .side { position: fixed; z-index: 50; left: 0; top: 0; bottom: 0; width: 240px; display: flex; flex-direction: column; gap: 26px;
-    padding: 28px 22px; border-right: 2px solid var(--ink); background: var(--paper); overflow: auto; }
+    padding: max(28px, calc(env(safe-area-inset-top) + var(--top-gap) + 8px)) 22px 28px; border-right: 2px solid var(--ink); background: var(--paper); overflow: auto; }
   .side-brand { display: flex; align-items: center; gap: 12px; }
   .side-brand img { flex: none; width: 40px; height: 40px; border-radius: 9px; }
   .side-brand-txt { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
@@ -1047,7 +1052,7 @@ body[data-view="heute"] .footnote, body.vg-sub .footnote { display: none; }
   .vg-row.active { background: var(--paper-2); }
   .vg-row .vg-name { font-size: var(--t-l); }
   .vg-back[data-vgback="list"] { display: none; }
-  body.vg-sub .main { padding-top: 34px; }
+  body.vg-sub .main { padding-top: max(34px, calc(env(safe-area-inset-top) + var(--top-gap) + 8px)); }
   /* Auswahlfenster als zentrierter Dialog, Rezept/Editor aus dem Tagesplan als Fenster; Meldung unten mittig */
   #picker-overlay .overlay-card { left: 50%; right: auto; top: 9vh; bottom: auto; height: 78vh; width: min(580px, 92vw); transform: translateX(-50%);
     padding: 8px 22px 22px; border: 2px solid var(--ink); border-radius: var(--r-l); }
