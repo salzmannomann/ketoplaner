@@ -2055,7 +2055,7 @@
     tile._rec = rec; // Desktop: erstes Rezept der Liste ins Panel
     tile.innerHTML =
       '<div class="tile-body"><span class="tile-name">' + displayHtml(rec) + '</span>' +
-      '<span class="tile-stats">' + fmt(sum.kcal, 0) + " kcal · " + fmt(ml, 0) + " ml · " +
+      '<span class="tile-stats">' + fmt(sum.kcal, 0) + " kcal · " + fmt(ml, 0) + " ml · " + (ml > 0 ? fmt(sum.kcal / ml, 1) + " kcal/ml<br>" : "") +
         '<b class="prot-' + pState + '"' + (pState === "high" ? ' title="mehr als das Doppelte des Eiweiß-Ziels"' : "") + '>Eiweiß ' + fmt(sum.eiweiss) + " g" + (pState === "high" ? " · hoch" : pState === "low" ? " · niedrig" : "") + "</b>" +
         (ratioClass(r, d.ratio) !== "ok" ? ' · <b class="ratio-pill ' + ratioClass(r, d.ratio) + '">▲ ' + fmtRxA(r, 2) + "</b>" : "") + "</span>" +
       (tags.length ? '<span class="tile-badge">' + tags.join(" · ") + "</span>" : '<span class="tile-badge" hidden></span>') +
@@ -3563,7 +3563,7 @@
       '<div class="detail-tiles facts">' +
         fact(mv.hasPortion ? "attn" : "", fmt(sumPer.kcal, 0), "kcal · Ziel " + fmt(d.kcalMahl, 0)) +
         fact(pStateMeal === "ok" ? "" : pStateMeal === "low" ? "attn" : "warn", fmt(sumPer.eiweiss) + " g", "Eiweiß · Ziel " + fmt(d.eiweissMahl)) +
-        fact(bigVol ? "attn" : "", fmt(volPer, 0) + " ml", "Volumen", "ca. " + fmt(totalG / mult, 0) + " g") +
+        fact(bigVol ? "attn" : "", fmt(volPer, 0) + " ml", "Volumen" + (volPer > 0 ? " · " + fmt(sumPer.kcal / volPer, 1) + " kcal/ml" : ""), "ca. " + fmt(totalG / mult, 0) + " g") +
         (d.fluidDay > 0 ? fact("", fmt(fluidPer, 0) + " ml", "Flüssigkeit") : fact("", "ca. " + fmt(totalG / mult, 0) + " g", "Menge")) +
       "</div>" +
       (pStateMeal === "low" ? '<div class="note attn">Eiweiß liegt unter dem Ziel. Ggf. mit dem Behandlungsteam abstimmen.</div>' : "") +

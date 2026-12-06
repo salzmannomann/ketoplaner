@@ -723,7 +723,11 @@ test("Flüssigkeit: Tagesmenge über das Verhältnis Kalorien : Flüssigkeit, w�
   assert.match(c.querySelector(".pane[data-pane=mahlzeit] .ing-list").textContent, /mindestens zum Pürieren/);
   fire(w, $(w, "detail-close"));
   // Milchreis-Glas mit Streichgenuss: wird ohne Wasser gegeben – keine Wasser-Zeile, obwohl dichter als 1,5 kcal/ml
+  // kcal/ml steht in der Rezeptliste und in der Detailansicht unter „Volumen“
+  assert.ok(tiles(w).every(t => /kcal · \d+ ml · \d,\d kcal\/ml/.test(t.querySelector(".tile-stats").textContent)), "kcal/ml in jeder Kachel");
+  assert.match(tiles(w).find(t => /^Milchreis/.test(t.querySelector(".tile-name").textContent)).querySelector(".tile-stats").textContent, / 2,2 kcal\/mlEiweiß/);
   c = openRecipe(w, "Milchreis & Streichgenuss");
+  assert.equal([...c.querySelectorAll(".pane[data-pane=mahlzeit] .dstat .l")].find(l => /Volumen/.test(l.textContent)).textContent, "Volumen · 2,2 kcal/ml");
   assert.deepEqual(Object.keys(kitchenRows(c)), ["SPAR Natur*pur Bio-Milchreis", "Streichgenuss (Schärdinger)"]);
   assert.equal(portionWater(c), 0);
   assert.match(c.querySelector(".pane[data-pane=mahlzeit] .fluid-line").textContent, /ohne Wasser zubereitet, der Rest der Tagesmenge kommt als Wassergaben/);

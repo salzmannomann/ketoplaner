@@ -597,7 +597,7 @@
       '<div class="detail-tiles facts">' +
         fact(mv.hasPortion ? "attn" : "", fmt(sumPer.kcal, 0), "kcal · Ziel " + fmt(d.kcalMahl, 0)) +
         fact(pStateMeal === "ok" ? "" : pStateMeal === "low" ? "attn" : "warn", fmt(sumPer.eiweiss) + " g", "Eiweiß · Ziel " + fmt(d.eiweissMahl)) +
-        fact(bigVol ? "attn" : "", fmt(volPer, 0) + " ml", "Volumen", "ca. " + fmt(totalG / mult, 0) + " g") +
+        fact(bigVol ? "attn" : "", fmt(volPer, 0) + " ml", "Volumen" + (volPer > 0 ? " · " + fmt(sumPer.kcal / volPer, 1) + " kcal/ml" : ""), "ca. " + fmt(totalG / mult, 0) + " g") +
         (d.fluidDay > 0 ? fact("", fmt(fluidPer, 0) + " ml", "Flüssigkeit") : fact("", "ca. " + fmt(totalG / mult, 0) + " g", "Menge")) +
       "</div>" +
       (pStateMeal === "low" ? '<div class="note attn">Eiweiß liegt unter dem Ziel. Ggf. mit dem Behandlungsteam abstimmen.</div>' : "") +
