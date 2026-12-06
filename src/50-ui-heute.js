@@ -579,8 +579,8 @@
       const big = d.maxMahlMl > 0 && vol > d.maxMahlMl + 0.5, ps = proteinState(s.eiweiss, d.eiweissMahl);
       return '<button type="button" class="pick-row" data-key="' + escapeHtml(recipeKey(x.rec)) + '">' +
         '<span class="pick-name">' + displayHtml(x.rec) + (isFav(x.rec) ? " ★" : "") + '</span>' +
-        '<span class="pick-meta">' + escapeHtml(groupLabel(x.rec)) + " · " + fmt(s.kcal, 0) + ' kcal · <span class="pick-vol' + (big ? ' big' : '') + '">' + (big ? '▲ ' : 'ca. ') + fmt(vol, 0) + ' ml</span>' +
-          ' · <b class="pick-prot ' + (ps === "ok" ? "ok" : ps === "low" ? "attn" : "warn") + '">Eiweiß ' + fmt(s.eiweiss) + " g" + (ps === "high" ? " · hoch" : ps === "low" ? " · niedrig" : "") + "</b></span></button>";
+        '<span class="pick-meta">' + escapeHtml(groupLabel(x.rec)) + " · " + fmt(s.kcal, 0) + ' kcal · <span class="pick-vol' + (big ? ' big' : '') + '">' + (big ? '▲ ' : 'ca. ') + fmt(vol, 0) + ' ml</span>' + (vol > 0 ? ' · ' + fmt(s.kcal / vol, 1) + ' kcal/ml' : '') +
+          '<br><b class="pick-prot ' + (ps === "ok" ? "ok" : ps === "low" ? "attn" : "warn") + '">Eiweiß ' + fmt(s.eiweiss) + " g" + (ps === "high" ? " · hoch" : ps === "low" ? " · niedrig" : "") + "</b></span></button>";
     }).join("") || '<div class="empty">Kein Gericht gefunden.</div>';
     list.querySelectorAll(".pick-row").forEach(b => b.addEventListener("click", () => {
       // Anderes Rezept: die eigenen Änderungen der Mahlzeit fallen weg (dasselbe Rezept behält sie)

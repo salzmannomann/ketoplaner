@@ -631,8 +631,8 @@ test("Tagesplan: Slots folgen der Mahlzeitenzahl, Picker setzt Rezept, Summen st
   assert.equal(hc.querySelectorAll(".slot.empty-slot").length, 5);
   fire(w, hc.querySelector("[data-pick=\"0\"]"));
   assert.equal($(w, "picker-overlay").hidden, false);
-  // Auswahl zeigt je Rezept kcal, Volumen der Mahlzeit und Eiweiß
-  assert.ok([...w.document.querySelectorAll("#picker-list .pick-meta")].every(m => /kcal · (ca\.|▲) [\d.]+ ml · Eiweiß/.test(m.textContent)), "Volumen in der Auswahl");
+  // Auswahl zeigt je Rezept kcal, Volumen der Mahlzeit, kcal/ml und Eiweiß (eigene Zeile)
+  assert.ok([...w.document.querySelectorAll("#picker-list .pick-meta")].every(m => /kcal · (ca\.|▲) [\d.]+ ml · \d,\d kcal\/mlEiweiß/.test(m.textContent)), "Volumen und kcal/ml in der Auswahl");
   assert.ok(![...w.document.querySelectorAll("#picker-list .pick-meta")].some(m => /Rapsöl|Butter|KetoCal/.test(m.textContent)), "keine Fettbasis in der grauen Zeile der Auswahl");
   fire(w, [...w.document.querySelectorAll("#picker-list .pick-row")].find(b => /^Hendl & Brokkoli/.test(b.querySelector(".pick-name").textContent)));
   hc = $(w, "heute-content");
