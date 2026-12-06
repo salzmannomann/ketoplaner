@@ -901,6 +901,16 @@ test("Overlays frieren den Hintergrund ein (body.modal-open) und geben ihn beim 
   assert.ok(!body.classList.contains("modal-open"));
 });
 
+test("Milchreis & Öl: behält sein Wasser (sonst zu dick zum Sondieren), wird nicht auf 1,5 kcal/ml verringert", () => {
+  const w = boot({ settings: { kcal: 752, ratio: 1.5, mahlzeiten: 4, mctShare: 0 } });
+  const c = openRecipe(w, "Milchreis & Öl");
+  // Blatt Tag = 4 Portionen: je Mahlzeit 76,5 g Milchreis, 15 g Rapsöl, 60 ml Wasser
+  assert.deepEqual(kitchenRows(c), { "SPAR Natur*pur Bio-Milchreis": 306, "Rapsöl": 60, "Wasser": 240 });
+  assert.match(c.querySelector(".pane[data-pane=mahlzeit] .ratio-line").textContent, /Wasser 60 ml\)/);
+  assert.match(c.querySelector(".pane[data-pane=mahlzeit] .fluid-line").textContent, /Wasser wie im Rezept – weniger wäre zu dick zum Sondieren/);
+  assert.ok(Math.abs(ratioOf(c) - 1.5) <= 0.02);
+});
+
 test("Zum Löffeln: eigene Gruppe, kein Wasser dazu, Tagesplan ohne Sondierdauer, eigene Rezepte über das Häkchen im Editor", () => {
   const w = boot({
     settings: { mctShare: 0, mahlzeiten: 4, view: "rezepte" },

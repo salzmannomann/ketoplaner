@@ -82,8 +82,9 @@ const RECIPES_SONDE = [
     icon: "🍚",
     ketocal: false,
     angeruehrt: true,
-    zubereitung: "Zum Sondieren, z. B. für den Rest aus dem Glas: SPAR Natur*pur Bio-Milchreis (190-g-Glas) abwiegen, mit dem Wasser glatt verrühren und das Rapsöl gründlich einrühren – fertig, ganz ohne Kochen. Für eine andere Menge einfach die Gramm beim Milchreis ändern, Öl und Wasser rechnen mit. Reste verschlossen im Kühlschrank aufbewahren (Angabe am Glas beachten).",
-    items: [ { food: "SPAR Natur*pur Bio-Milchreis", grams: 70 }, { food: "Rapsöl", grams: 14 }, { food: "Wasser", grams: 30 } ],
+    wasserFest: true,
+    zubereitung: "Zum Sondieren, z. B. für den Rest aus dem Glas: SPAR Natur*pur Bio-Milchreis (190-g-Glas) abwiegen, mit dem Wasser glatt verrühren und das Rapsöl gründlich einrühren – fertig, ganz ohne Kochen. Der Milchreis braucht das ganze Wasser, sonst ist er zu dick zum Sondieren. Für eine andere Menge einfach die Gramm beim Milchreis ändern, Öl und Wasser rechnen mit. Reste verschlossen im Kühlschrank aufbewahren (Angabe am Glas beachten).",
+    items: [ { food: "SPAR Natur*pur Bio-Milchreis", grams: 70 }, { food: "Rapsöl", grams: 14 }, { food: "Wasser", grams: 55 } ],
   },
   {
     name: "Hendl & Zucchini",

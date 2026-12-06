@@ -3170,7 +3170,8 @@
       const kcalM = sumMacros(res.items).kcal, vol = volumeMl(res.items);
       const stdW = res.items.filter(isW3).reduce((a, it) => a + num(it.grams), 0);
       const need = stdW + kcalM / d.maxDichte - vol;
-      const floor = Math.min(stdW, rec.angeruehrt ? 10 : breiWasserMin(d));
+      // „wasserFest“: das Rezept braucht sein Wasser, sonst ist es zu dick zum Sondieren (z. B. Milchreis & Öl) – nicht verringern.
+      const floor = rec.wasserFest ? stdW : Math.min(stdW, rec.angeruehrt ? 10 : breiWasserMin(d));
       const want = need > stdW ? need : Math.max(need, floor);
       if (Math.abs(want - stdW) >= 0.5) {
         const items4 = stdW > 0
@@ -3496,7 +3497,7 @@
     const ratioLine = '<div class="hint ratio-line">Fertig <strong>' + fmt(volPer, 0) + ' ml für ' + fmt(sumPer.kcal, 0) + ' kcal</strong> (Nahrung ' + fmt(foodPer, 0) + ' g + Wasser ' + fmt(waterPer, 0) + ' ml) – bei mehr Kalorien wächst alles im gleichen Verhältnis</div>';
     const fluidLine = ratioLine + (d.fluidDay > 0
       ? '<div class="hint fluid-line">Flüssigkeit ca. <strong>' + fmt(fluidPer, 0) + ' ml</strong> (Zutaten ' + fmt(foodFluidPer, 0) + ' + Wasser ' + fmt(waterPer, 0) + ')' +
-        (mv.densityAdjusted ? ' · Wasser so weit erhöht, dass die Mahlzeit ' + fmt(d.maxDichte, 1) + ' kcal/ml hat' : mv.waterAtMin ? ' · Wasser verringert, aber mindestens ' + fmt(breiWasserMin(d), 0) + ' ml zum Pürieren (Küche)' : mv.waterTrimmed ? ' · Wasser so weit verringert, dass die Mahlzeit ' + fmt(d.maxDichte, 1) + ' kcal/ml hat' : hasWaterOverride ? ' · eigene Wassermenge' : isLoeffel(rec) ? ' · zum Löffeln, ' + (waterPer > 0 ? 'Wasser wie im Rezept' : 'ohne Wasser zubereitet') : ' · Wasser wie im Rezept') + ', der Rest der Tagesmenge kommt als Wassergaben' +
+        (mv.densityAdjusted ? ' · Wasser so weit erhöht, dass die Mahlzeit ' + fmt(d.maxDichte, 1) + ' kcal/ml hat' : mv.waterAtMin ? ' · Wasser verringert, aber mindestens ' + fmt(breiWasserMin(d), 0) + ' ml zum Pürieren (Küche)' : mv.waterTrimmed ? ' · Wasser so weit verringert, dass die Mahlzeit ' + fmt(d.maxDichte, 1) + ' kcal/ml hat' : hasWaterOverride ? ' · eigene Wassermenge' : isLoeffel(rec) ? ' · zum Löffeln, ' + (waterPer > 0 ? 'Wasser wie im Rezept' : 'ohne Wasser zubereitet') : rec.wasserFest ? ' · Wasser wie im Rezept – weniger wäre zu dick zum Sondieren' : ' · Wasser wie im Rezept') + ', der Rest der Tagesmenge kommt als Wassergaben' +
         (bigVol ? ' · <strong class="attn-txt">' + fmt(volPer, 0) + ' ml auf einmal, über ' + fmt(d.maxMahlMl, 0) + ' ml</strong>' : '') + '</div>'
       : "");
     const fluidDayNote = d.fluidDay > 0 ? zwischenText(d, fluidPer) : "";
