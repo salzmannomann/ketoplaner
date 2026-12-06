@@ -722,6 +722,12 @@ test("Flüssigkeit: Tagesmenge über das Verhältnis Kalorien : Flüssigkeit, w�
   assert.match(c.querySelector(".pane[data-pane=mahlzeit] .fluid-line").textContent, /Wasser verringert, aber mindestens 30 ml zum Pürieren \(Küche\)/);
   assert.match(c.querySelector(".pane[data-pane=mahlzeit] .ing-list").textContent, /mindestens zum Pürieren/);
   fire(w, $(w, "detail-close"));
+  // Milchreis-Glas mit Streichgenuss: wird ohne Wasser gegeben – keine Wasser-Zeile, obwohl dichter als 1,5 kcal/ml
+  c = openRecipe(w, "Milchreis & Streichgenuss");
+  assert.deepEqual(Object.keys(kitchenRows(c)), ["SPAR Natur*pur Bio-Milchreis", "Streichgenuss (Schärdinger)"]);
+  assert.equal(portionWater(c), 0);
+  assert.match(c.querySelector(".pane[data-pane=mahlzeit] .fluid-line").textContent, /ohne Wasser zubereitet, der Rest der Tagesmenge kommt als Wassergaben/);
+  fire(w, $(w, "detail-close"));
   assert.equal($(w, "set-brei-wasser").placeholder, "30");
   const bw = $(w, "set-brei-wasser"); bw.value = "45"; fire(w, bw, "input");
   assert.equal(st().breiWasserMin, 45);
