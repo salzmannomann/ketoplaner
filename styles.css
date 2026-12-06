@@ -306,6 +306,9 @@ body.slot-dragging, body.slot-dragging * { cursor: grabbing !important; }
 .zp-row.water { color: var(--blue); }
 .zp-row.water[role=button] { cursor: pointer; }
 .zp-row.water.done { color: var(--grey); } /* Uhrzeit vorbei: Menge festgehalten */
+/* Vergangene Mahlzeit: alles grau und in normaler Stärke (Hinweise und „tauschen“ bleiben, wie sie sind) */
+.zp-row.meal.done .zp-time, .zp-row.meal.done .zp-name, .zp-row.meal.done .zp-ing .n, .zp-row.meal.done .zp-ing .g,
+.zp-row.meal.done .zp-wk, .zp-row.meal.done .zp-wk b { color: var(--grey); }
 .zp-gift-edit { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; color: var(--ink); }
 .zp-gift-edit .zp-gift-in { width: 64px; text-align: right; font-size: var(--t-m); }
 .zp-gift-edit .tlink { min-height: 32px; font-size: var(--t-s); }

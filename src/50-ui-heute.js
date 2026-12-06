@@ -140,6 +140,7 @@
     giftLogFreeze(d); // vergangene Wassergaben festhalten, bevor neu verteilt wird
     const times = zeitTimes(d), dm = dayMeals(d), wp = waterPlan(d, dm.sum, times), gp = giftPlan(d, wp, times, dm);
     planRenderSig = giftStateSig(times);
+    const mPast = mealPast(times), doneCls = (i) => mPast[i] ? " done" : "";
     const tot = { kcal: 0, eiweiss: 0, fett: 0, kh: 0, mct: 0, raps: 0, fluid: 0, filled: 0 };
     const facts = [];
     const rows = [];
@@ -149,14 +150,14 @@
       const rec = m.rec;
       if (m.bad) {
         facts.push(null);
-        rows.push({ t, html: '<div class="zp-row meal slot empty-slot bad-slot" role="button" tabindex="0" data-pick="' + i + '" title="Dieses Rezept erreicht die Verordnung nicht – anderes Rezept wählen">' + time +
+        rows.push({ t, html: '<div class="zp-row meal slot empty-slot bad-slot' + doneCls(i) + '" role="button" tabindex="0" data-pick="' + i + '" title="Dieses Rezept erreicht die Verordnung nicht – anderes Rezept wählen">' + time +
           '<span class="zp-txt"><span class="zp-name">' + displayHtml(m.bad) + '</span><span class="zp-warn">passt nicht zu ' + escapeHtml(fmtRx(d.ratio)) + ' – anderes Rezept wählen</span></span>' +
           '<span class="tlink">wählen</span></div>' });
         return;
       }
       if (!rec) {
         facts.push(null);
-        rows.push({ t, html: '<div class="zp-row meal slot empty-slot" role="button" tabindex="0" data-pick="' + i + '" title="Rezept wählen (Menge geschätzt: ca. ' + fmt(m.vol, 0) + ' ml)">' + time +
+        rows.push({ t, html: '<div class="zp-row meal slot empty-slot' + doneCls(i) + '" role="button" tabindex="0" data-pick="' + i + '" title="Rezept wählen (Menge geschätzt: ca. ' + fmt(m.vol, 0) + ' ml)">' + time +
           '<span class="zp-txt"><span class="zp-name">Mahlzeit ' + (i + 1) + ' · offen</span></span><span class="tlink">wählen</span></div>' });
         return;
       }
@@ -172,7 +173,7 @@
       const big = d.maxMahlMl > 0 && m.vol > d.maxMahlMl + 0.5; // über 25 ml/kg auf einmal → gelb markieren
       const kp = rec.angeruehrt ? kettlePlan(f.res.items) : null; // Wasserkocher-Stufe (angerührte Mahlzeiten)
       const oilTxt = f.hasOil ? f.oils.map(o => escapeHtml(String(o.food).replace(/\s*C8\+C10/, "")) + " " + fmt(num(o.grams), 1) + " g").join(" + ") : "";
-      rows.push({ t, html: '<div class="zp-row meal slot" role="button" tabindex="0" data-open="' + i + '" title="' + fmt(f.sum.kcal, 0) + ' kcal · Eiweiß ' + fmt(f.sum.eiweiss) + ' g' + (oilTxt ? ' · Öl: ' + oilTxt : '') + '">' + time +
+      rows.push({ t, html: '<div class="zp-row meal slot' + doneCls(i) + '" role="button" tabindex="0" data-open="' + i + '" title="' + fmt(f.sum.kcal, 0) + ' kcal · Eiweiß ' + fmt(f.sum.eiweiss) + ' g' + (oilTxt ? ' · Öl: ' + oilTxt : '') + '">' + time +
         '<div class="zp-main"><div class="zp-head"><span class="zp-txt"><span class="zp-name">' + displayHtml(rec) + (note ? '<span class="name-suffix slot-note"> · ' + escapeHtml(note) + '</span>' : '') + '</span>' +
           '<span class="zp-vol' + (big ? ' big' : '') + '" title="' + (big ? 'mehr als ' + fmt(d.maxMahlMl, 0) + ' ml auf einmal (25 ml/kg) – mehr Mahlzeiten oder mit dem Team abklären · ' : '') + (f.loeffel ? 'zum Löffeln – nicht sondieren' : 'langsam sondieren, etwa ' + SONDIER_ML_MIN + ' ml pro Minute') + '">' +
             (big ? '▲ ' : '') + fmt(m.vol, 0) + ' ml · ' + (f.loeffel ? 'zum Löffeln' : '<span class="ca">ca. </span>' + sondierMin(m.vol) + ' min') + '<span class="zp-more"> · ' + fmt(f.sum.kcal, 0) + ' kcal · Eiweiß ' + fmt(f.sum.eiweiss) + ' g</span></span>' +

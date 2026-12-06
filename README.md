@@ -326,7 +326,8 @@ der Rest passt sich an, **„zurücksetzen“** gibt die Gabe wieder in die Vert
 aufteilen“** direkt unter der Zeitleiste verteilt wieder alles nach dieser Vorgabe. Ist am Abend alles
 vorbei, zeigt der Plan schon den nächsten Tag: nichts ist festgehalten, und was man jetzt plant
 oder einstellt, gilt für morgen. Das gilt jeweils für den
-heutigen Tag und wird mit den anderen Geräten abgeglichen.
+heutigen Tag und wird mit den anderen Geräten abgeglichen. Vergangene Mahlzeiten (30 Minuten
+nach ihrer Uhrzeit) stehen ebenfalls grau.
 Die **Rezeptauswahl** ist ein Sheet („Rezept für 12:15“) mit Suchfeld; bei gefüllter Mahlzeit
 leert **„Leeren“** dort die Mahlzeit (mit **Rückgängig**). Erreicht ein geplantes Rezept die Verordnung nicht mehr (z. B. nach einer Änderung
 des Verhältnisses), ist es durchgestrichen markiert („passt nicht zu 1,5:1 – anderes Rezept

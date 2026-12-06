@@ -75,8 +75,10 @@
     return t.getFullYear() + "-" + String(t.getMonth() + 1).padStart(2, "0") + "-" + String(t.getDate()).padStart(2, "0");
   }
   const giftPast = (times) => { const now = planNowMin(), over = planDayOver(times); return times.gifts.map(g => !over && g.t + GIFT_DONE_MIN <= now); };
-  // Stand, mit dem der Tagesplan zuletzt gezeichnet wurde (Plan-Tag und vergangene Gaben) – ändert er sich, neu zeichnen
-  const giftStateSig = (times) => planDay(times) + "|" + giftPast(times).map(x => x ? 1 : 0).join("");
+  // Vergangene Mahlzeiten (30 Minuten nach ihrer Uhrzeit, wie die Hinterlegung) stehen im Tagesplan grau
+  const mealPast = (times) => { const now = planNowMin(), over = planDayOver(times); return times.meals.map(t => !over && t + PLAN_NOW_MIN <= now); };
+  // Stand, mit dem der Tagesplan zuletzt gezeichnet wurde (Plan-Tag, vergangene Gaben und Mahlzeiten) – ändert er sich, neu zeichnen
+  const giftStateSig = (times) => planDay(times) + "|" + giftPast(times).map(x => x ? 1 : 0).join("") + "|" + mealPast(times).map(x => x ? 1 : 0).join("");
   const giftSig = (times) => times.gifts.map(g => g.t).join(",");
   function giftLog(times) {
     const g = state.settings.giftLog, ok = isObj(g) && g.day === planDay(times) && g.sig === giftSig(times) && Array.isArray(g.ml);

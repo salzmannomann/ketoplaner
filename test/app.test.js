@@ -938,6 +938,9 @@ test("Wassergaben: gleichen die Mahlzeiten aus; vergangene bleiben, der Rest ver
   assert.deepEqual(done(), [true, true, false, false]);
   assert.deepEqual(log().ml, [135, 135, null, null]);
   assert.equal(note(), null, "entspricht noch der Vorgabe – kein Hinweis");
+  // Auch die vergangenen Mahlzeiten (7:00 und 10:30) stehen grau, die kommenden nicht
+  const mealsDone = () => [...w.document.querySelectorAll("#heute-content .zp-row.meal")].map(r => r.classList.contains("done"));
+  assert.deepEqual(mealsDone(), [true, true, false, false]);
   // Eine vergangene Mahlzeit ändert sich nachträglich (10:30 war der gelöffelte Milchreis): die Gabe um 12:15 ist schon
   // gegeben und bleibt bei 135 ml (Vorgabe wären 165), nur die zwei offenen Gaben nehmen den Rest auf
   pick(1, "Milchreis & Streichgenuss");
@@ -969,7 +972,7 @@ test("Wassergaben: gleichen die Mahlzeiten aus; vergangene bleiben, der Rest ver
   // Abends, wenn alles vorbei ist, zeigt der Plan schon den nächsten Tag: nichts festgehalten, alles nach der Vorgabe –
   // auch wenn man jetzt für morgen alle Mahlzeiten neu einplant; eine eigene Menge gilt dann für morgen
   w.__planNowMin = 21 * 60; fire(w, w.document, "visibilitychange");
-  assert.deepEqual(done(), [false, false, false, false]);
+  assert.deepEqual(done(), [false, false, false, false]); assert.deepEqual(mealsDone(), [false, false, false, false]);
   assert.deepEqual(gifts(), [135, 165, 105, 135]); assert.equal(note(), null);
   setGift(0, 100);
   assert.deepEqual(gifts(), [100, 175, 115, 145]);
