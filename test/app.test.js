@@ -201,7 +201,7 @@ test("Liste: jedes Rezept ein Eintrag (mit oder ohne KetoCal), Name mit Zusatz s
   $(w, "hide-keto").checked = false; fire(w, $(w, "hide-keto"), "change");
   assert.equal(tileNames(w).length, all);
   clickChip(w, "Angerührt");
-  assert.deepEqual(tileNames(w).sort(), ["Compleat & KetoCal", "Compleat & KetoCal & Pre Apta", "HiPP Hühnchen & Gemüse & Öl", "HiPP Hühnchen & Öl", "HiPP Rind & Gemüse & Öl", "HiPP Rind & Öl", "KetoCal & Pre Apta"]);
+  assert.deepEqual(tileNames(w).sort(), ["Compleat & KetoCal", "Compleat & KetoCal & Pre Apta", "HiPP Hühnchen & Gemüse & Öl", "HiPP Hühnchen & Öl", "HiPP Rind & Gemüse & Öl", "HiPP Rind & Öl", "KetoCal & Pre Apta", "Milchreis & Streichgenuss"]);
   clickChip(w, "Ei");
   assert.ok(tileNames(w).length >= 4 && tileNames(w).every(n => /^Ei /.test(n)));
   clickChip(w, "Geflügel");

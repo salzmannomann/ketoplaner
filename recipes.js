@@ -69,6 +69,14 @@ const RECIPES_SONDE = [
     items: [ { food: "HiPP Bio-Rindfleisch Zubereitung", grams: 60 }, { food: "HiPP Gemüse-Allerlei", grams: 60 }, { food: "Rapsöl", grams: 17 }, { food: "Wasser", grams: 20 } ],
   },
   {
+    name: "Milchreis & Streichgenuss",
+    icon: "🍚",
+    ketocal: false,
+    angeruehrt: true,
+    zubereitung: "SPAR Natur*pur Bio-Milchreis (190-g-Glas) und Schärdinger Streichgenuss („Joghurtbutter“): die angezeigten Mengen abwiegen. Den Milchreis mit dem Wasser leicht erwärmen (Wasserbad oder kurz in der Mikrowelle, handwarm genügt), den Streichgenuss dazugeben und rühren, bis er ganz geschmolzen ist und sich nichts mehr absetzt – kalt bleibt er in Flöckchen, die die Spritze verstopfen. Bei Bedarf kurz mit dem Stabmixer glatt pürieren. Ein Glas reicht für mehrere Mahlzeiten – Reste verschlossen im Kühlschrank aufbewahren (Angabe am Glas beachten).",
+    items: [ { food: "SPAR Natur*pur Bio-Milchreis", grams: 70 }, { food: "Streichgenuss (Schärdinger)", grams: 19 }, { food: "Wasser", grams: 20 } ],
+  },
+  {
     name: "Hendl & Zucchini",
     icon: "🍗",
     ketocal: false,

@@ -4335,7 +4335,7 @@
   function shortFood(n) {
     return String(n).replace(/\s*\(.*?\)/g, "").replace(/,/g, "")
       .replace(/\s+(Paediatric Nature Mix|Zubereitung|ohne Haut|ganz versprudelt|TK oder Frisch|NÖM)\b/g, "").replace(/\bBio-/g, "")
-      .replace(/^HiPP\s+/, "").replace(/\s+/g, " ").trim();
+      .replace(/^(HiPP|SPAR Natur\*pur)\s+/, "").replace(/\s+/g, " ").trim();
   }
   const gramsShort = (g) => fmt(g, 1).replace(/,0$/, "") + "&nbsp;g";
   function ingItems(f) {

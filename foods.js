@@ -158,6 +158,8 @@ const FOODS_DEFAULT = [
   {"kategorie": "Sonde / Spezial", "name": "HiPP Bio-Rindfleisch Zubereitung", "pro": 100, "eiweiss": 8.0, "fett": 5.8, "kh": 5.5, "wasser": 80, "cholesterin": 0.0, "natrium": 0.0, "ballaststoffe": 0.0},
   // HiPP Gemüse-Allerlei (190-g-Glas: Karotten, Kartoffeln, Blumenkohl, Erbsen, Rapsöl; ca. 40 kcal) – Spar, Billa
   {"kategorie": "Sonde / Spezial", "name": "HiPP Gemüse-Allerlei", "pro": 100, "eiweiss": 1.2, "fett": 1.3, "kh": 4.7, "wasser": 90, "cholesterin": 0.0, "natrium": 0.0, "ballaststoffe": 2.0},
+  // SPAR Natur*pur Bio-Milchreis (190-g-Glas, ab 6. Monat: 63 % Magermilch, Wasser, 8 % Reisgrieß, Stärke, Rapsöl; Etikett: 71 kcal, ohne Zuckerzusatz)
+  {"kategorie": "Sonde / Spezial", "name": "SPAR Natur*pur Bio-Milchreis", "pro": 100, "eiweiss": 2.6, "fett": 1.6, "kh": 11.4, "wasser": 84, "cholesterin": 0.0, "natrium": 30.0, "ballaststoffe": 0.1},
   // Nestlé Compleat Nature Mix (Sondennahrung, 1,1 kcal/ml): Werte je 100 ml laut Produktdatenblatt (1 ml ≈ 1 g)
   {"kategorie": "Sonde / Spezial", "name": "Compleat Nature Mix (Nestlé)", "pro": 100, "eiweiss": 4.4, "fett": 3.7, "kh": 14.0, "kcal100": 110, "wasser": 80, "cholesterin": 0.0, "natrium": 0.0, "ballaststoffe": 1.4},
   {"kategorie": "Sonde / Spezial", "name": "Compleat Paediatric Nature Mix (Nestlé)", "pro": 100, "eiweiss": 3.6, "fett": 5.0, "kh": 14.0, "kcal100": 117, "wasser": 80, "cholesterin": 0.0, "natrium": 0.0, "ballaststoffe": 1.0},
@@ -184,5 +186,6 @@ const FOODS_DEFAULT = [
   {"kategorie": "Fisch", "name": "Rotbarsch, gegart", "pro": 100, "eiweiss": 21.53, "fett": 4.3, "kh": 0, "cholesterin": 0, "natrium": 0, "ballaststoffe": 0},
   {"kategorie": "Fleisch", "name": "Schweinefilet", "pro": 100, "eiweiss": 22, "fett": 2, "kh": 0, "cholesterin": 0, "natrium": 0, "ballaststoffe": 0},
   {"kategorie": "Fisch", "name": "Thunfisch in Öl (Dose, abgetropft)", "pro": 100, "eiweiss": 25, "fett": 9, "kh": 0, "cholesterin": 0, "natrium": 0, "ballaststoffe": 0},
-  {"kategorie": "Öle", "name": "Streichgenuss (Schärdinger)", "pro": 100, "eiweiss": 0.5, "fett": 75, "kh": 0.6, "cholesterin": 0, "natrium": 0, "ballaststoffe": 0},
+  // Schärdinger Streichgenuss („Joghurtbutter“, 200-g-Becher: 68 % Teebutter, 19 % Rapsöl, 13 % Joghurt; Etikett: 684 kcal, Salz 0,03 g)
+  {"kategorie": "Öle", "name": "Streichgenuss (Schärdinger)", "pro": 100, "eiweiss": 1.0, "fett": 75, "kh": 1.0, "wasser": 23, "cholesterin": 0, "natrium": 12, "ballaststoffe": 0},
 ];

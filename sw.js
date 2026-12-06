@@ -1,6 +1,6 @@
 /* HamHam Keto – Service Worker für Offline-Betrieb und zuverlässige Updates.
    VERSION wird bei jedem Build (build-single.py) automatisch aktualisiert. */
-const VERSION = "hamham-aeff41f6";
+const VERSION = "hamham-139632c4";
 const CORE = [
   "./",
   "./index.html",
@@ -19,11 +19,11 @@ const CORE = [
   "./fonts/ibm-plex-mono-600.woff2",
   // ASSETS-START (von build-single.py geschrieben: alle Dateien aus index.html mit ihrer ?v=-Version)
   "./styles.css?v=826c630a",
-  "./foods.js?v=ab545b76",
-  "./recipes.js?v=ae32c2ed",
+  "./foods.js?v=b5abe0ed",
+  "./recipes.js?v=7f69b733",
   "./vendor/jspdf.umd.min.js?v=5224faf1",
   "./vendor/jspdf.plugin.autotable.min.js?v=a416d9f9",
-  "./app.js?v=44cf94bf",
+  "./app.js?v=91f71218",
   // ASSETS-END
 ];
 
