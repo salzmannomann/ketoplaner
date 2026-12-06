@@ -320,7 +320,9 @@ die Uhrzeit einer Gabe vorbei (15 Minuten), bleibt ihre Menge stehen (grau) – 
 später, verteilt sich nur der Rest auf die noch offenen Gaben. **„ändern“** rechts in der Zeile
 (oder ein Tipp auf die Gabe) setzt eine **eigene Menge** (auch nachträglich für eine vergangene);
 der Rest passt sich an, **„zurücksetzen“** gibt die Gabe wieder in die Verteilung. **„Neu
-aufteilen“** direkt unter der Zeitleiste verteilt wieder alles gleichmäßig. Das gilt jeweils für den
+aufteilen“** direkt unter der Zeitleiste verteilt wieder alles gleichmäßig. Ist am Abend alles
+vorbei, zeigt der Plan schon den nächsten Tag: nichts ist festgehalten, und was man jetzt plant
+oder einstellt, gilt für morgen. Das gilt jeweils für den
 heutigen Tag und wird mit den anderen Geräten abgeglichen.
 Die **Rezeptauswahl** ist ein Sheet („Rezept für 12:15“) mit Suchfeld; bei gefüllter Mahlzeit
 leert **„Leeren“** dort die Mahlzeit (mit **Rückgängig**). Erreicht ein geplantes Rezept die Verordnung nicht mehr (z. B. nach einer Änderung

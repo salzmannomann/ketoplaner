@@ -949,8 +949,18 @@ test("Wassergaben im Tagesverlauf: vergangene bleiben, der Rest verteilt sich au
   // Eigene Menge für die letzte Gabe: die andere offene bekommt den Rest
   fire(w, rows()[3]); $(w, "gift-in").value = "80"; fire(w, $(w, "gift-ok"));
   assert.deepEqual(gifts(), [125, 125, 180, 80]);
+  // Abends, wenn alles vorbei ist, zeigt der Plan schon den nächsten Tag: nichts festgehalten, alles gleichmäßig –
+  // auch wenn man jetzt für morgen alle Mahlzeiten neu einplant; eine eigene Menge gilt dann für morgen
+  w.__planNowMin = 21 * 60; fire(w, w.document, "visibilitychange");
+  assert.deepEqual(done(), [false, false, false, false]);
+  assert.deepEqual(gifts(), [125, 125, 125, 125]); assert.equal(note(), null);
+  fire(w, rows()[0]); $(w, "gift-in").value = "100"; fire(w, $(w, "gift-ok"));
+  assert.deepEqual(gifts(), [100, 135, 135, 135]);
+  { const t = new Date(); t.setDate(t.getDate() + 1); assert.equal(log().day, t.getFullYear() + "-" + String(t.getMonth() + 1).padStart(2, "0") + "-" + String(t.getDate()).padStart(2, "0")); }
+  fire(w, rows()[0].querySelector("[data-gift-reset]"));
+  assert.deepEqual(gifts(), [125, 125, 125, 125]);
   // Neuer Tag (anderes Datum im Merkzettel): alles wieder offen und gleichmäßig
-  const st = JSON.parse(w.localStorage.getItem("ketoplaner.v5")); st.settings.giftLog.day = "2000-01-01";
+  const st = JSON.parse(w.localStorage.getItem("ketoplaner.v5")); st.settings.giftLog = { day: "2000-01-01", sig: "525,735,945,1125", ml: [100, 100, null, 80], own: [false, false, false, true] };
   const w2 = boot(st);
   assert.deepEqual([...w2.document.querySelectorAll("#heute-content .zp-row.water")].map(r => parseInt(r.querySelector(".zp-wmeta").textContent, 10)), [125, 125, 125, 125]);
 });

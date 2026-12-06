@@ -6649,10 +6649,10 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var n,r,i,a,
   // Geräten gleich (die Mahlzeit im Panel bekommt keine eigene Markierung, der Panel-Kopf nennt sie). Es bleibt hinterlegt, bis es 30 Minuten
   // (Wasser 15 Minuten) vorbei ist; nach dem letzten Eintrag des Tages der erste von morgen.
   // Die Uhr läuft weiter – einmal pro Minute und beim Zurückholen der App nachziehen.
-  let planNextTimer = null;
+  let planNextTimer = null, planRenderSig = null;
   function markPlanNext() {
     // Ist inzwischen die Uhrzeit einer Wassergabe vorbei, ihre Menge festhalten und die Zeile grau zeigen
-    if (giftEdit == null && giftLogFreeze(derived())) { renderHeute(); return; }
+    if (giftEdit == null) { const dd = derived(); if (giftLogFreeze(dd) || (planRenderSig != null && giftStateSig(zeitTimes(dd)) !== planRenderSig)) { renderHeute(); return; } }
     const rows = [...document.querySelectorAll("#heute-content .zp-row.slot[data-open], #heute-content .zp-row.water")];
     let next = null;
     if (state.settings.view === "heute" && rows.length) {
@@ -6734,6 +6734,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var n,r,i,a,
     renderHeader(d); // Kopf-Pille (Wassergaben) passt sich sofort an, z. B. nach Leeren oder neuem Rezept
     giftLogFreeze(d); // vergangene Wassergaben festhalten, bevor neu verteilt wird
     const times = zeitTimes(d), dm = dayMeals(d), wp = waterPlan(d, dm.sum, times), gp = giftPlan(d, wp, times);
+    planRenderSig = giftStateSig(times);
     const tot = { kcal: 0, eiweiss: 0, fett: 0, kh: 0, mct: 0, raps: 0, fluid: 0, filled: 0 };
     const facts = [];
     const rows = [];
@@ -7317,10 +7318,23 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var n,r,i,a,
   const GIFT_DONE_MIN = 15;
   // Uhrzeit in Minuten seit Mitternacht (window.__planNowMin stellt die Uhr für Tests)
   function planNowMin() { const o = window.__planNowMin; if (typeof o === "number") return o; const n = new Date(); return n.getHours() * 60 + n.getMinutes(); }
-  function planToday() { const t = new Date(); return t.getFullYear() + "-" + String(t.getMonth() + 1).padStart(2, "0") + "-" + String(t.getDate()).padStart(2, "0"); }
+  // Ist am Abend alles vorbei (letzte Mahlzeit und letzte Gabe), zeigt der Tagesplan schon den nächsten Tag – wie die
+  // Hinterlegung „als Nächstes“, die dann wieder oben steht. Der Plan-Tag ist dann morgen: nichts gilt als vergangen,
+  // und was man jetzt einstellt, gilt für morgen.
+  function planDayOver(times) {
+    const now = planNowMin();
+    return !times.meals.some(t => t + PLAN_NOW_MIN > now) && !times.gifts.some(g => g.t + GIFT_DONE_MIN > now);
+  }
+  function planDay(times) {
+    const t = new Date(); if (planDayOver(times)) t.setDate(t.getDate() + 1);
+    return t.getFullYear() + "-" + String(t.getMonth() + 1).padStart(2, "0") + "-" + String(t.getDate()).padStart(2, "0");
+  }
+  const giftPast = (times) => { const now = planNowMin(), over = planDayOver(times); return times.gifts.map(g => !over && g.t + GIFT_DONE_MIN <= now); };
+  // Stand, mit dem der Tagesplan zuletzt gezeichnet wurde (Plan-Tag und vergangene Gaben) – ändert er sich, neu zeichnen
+  const giftStateSig = (times) => planDay(times) + "|" + giftPast(times).map(x => x ? 1 : 0).join("");
   const giftSig = (times) => times.gifts.map(g => g.t).join(",");
   function giftLog(times) {
-    const g = state.settings.giftLog, ok = isObj(g) && g.day === planToday() && g.sig === giftSig(times) && Array.isArray(g.ml);
+    const g = state.settings.giftLog, ok = isObj(g) && g.day === planDay(times) && g.sig === giftSig(times) && Array.isArray(g.ml);
     const ml = [], own = [];
     times.gifts.forEach((_, k) => {
       const v = ok ? g.ml[k] : null, good = typeof v === "number" && isFinite(v) && v >= 0 && v <= 2000;
@@ -7330,7 +7344,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var n,r,i,a,
   }
   function giftLogSave(times, ml, own) {
     if (!ml.some(v => v != null)) delete state.settings.giftLog;
-    else state.settings.giftLog = { day: planToday(), sig: giftSig(times), ml, own: own.map(Boolean) };
+    else state.settings.giftLog = { day: planDay(times), sig: giftSig(times), ml, own: own.map(Boolean) };
   }
   // Mengen aller Gaben des Tages: festgehaltene und eigene bleiben, der Rest verteilt sich auf die offenen.
   function giftPlan(d, wp, times) {
@@ -7341,7 +7355,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var n,r,i,a,
     const even = log.ml.every(v => v == null || Math.abs(v - wp.per) < 0.5);
     const perOpen = even ? wp.per : ((d.fluidDay > 0 && restOpen > 10 && open > 0) ? Math.max(10, Math.round(restOpen / open / 5) * 5) : 0);
     const ml = log.ml.map(v => v != null ? v : perOpen), sum = ml.reduce((a, v) => a + v, 0);
-    const now = planNowMin(), past = times.gifts.map(g => g.t + GIFT_DONE_MIN <= now);
+    const past = giftPast(times);
     return { ml, fixed, own: log.own, past, perOpen, open, sum, any, total: (wp.total - wp.per * wp.n) + sum,
       uneven: any && ml.some(v => Math.abs(v - wp.per) > 0.5),
       max: ml.reduce((a, v) => Math.max(a, v), 0), over: d.maxMahlMl > 0 && ml.some(v => v > d.maxMahlMl) };

@@ -54,10 +54,10 @@
   // Geräten gleich (die Mahlzeit im Panel bekommt keine eigene Markierung, der Panel-Kopf nennt sie). Es bleibt hinterlegt, bis es 30 Minuten
   // (Wasser 15 Minuten) vorbei ist; nach dem letzten Eintrag des Tages der erste von morgen.
   // Die Uhr läuft weiter – einmal pro Minute und beim Zurückholen der App nachziehen.
-  let planNextTimer = null;
+  let planNextTimer = null, planRenderSig = null;
   function markPlanNext() {
     // Ist inzwischen die Uhrzeit einer Wassergabe vorbei, ihre Menge festhalten und die Zeile grau zeigen
-    if (giftEdit == null && giftLogFreeze(derived())) { renderHeute(); return; }
+    if (giftEdit == null) { const dd = derived(); if (giftLogFreeze(dd) || (planRenderSig != null && giftStateSig(zeitTimes(dd)) !== planRenderSig)) { renderHeute(); return; } }
     const rows = [...document.querySelectorAll("#heute-content .zp-row.slot[data-open], #heute-content .zp-row.water")];
     let next = null;
     if (state.settings.view === "heute" && rows.length) {
@@ -139,6 +139,7 @@
     renderHeader(d); // Kopf-Pille (Wassergaben) passt sich sofort an, z. B. nach Leeren oder neuem Rezept
     giftLogFreeze(d); // vergangene Wassergaben festhalten, bevor neu verteilt wird
     const times = zeitTimes(d), dm = dayMeals(d), wp = waterPlan(d, dm.sum, times), gp = giftPlan(d, wp, times);
+    planRenderSig = giftStateSig(times);
     const tot = { kcal: 0, eiweiss: 0, fett: 0, kh: 0, mct: 0, raps: 0, fluid: 0, filled: 0 };
     const facts = [];
     const rows = [];
