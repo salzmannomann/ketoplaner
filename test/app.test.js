@@ -902,7 +902,7 @@ test("Overlays frieren den Hintergrund ein (body.modal-open) und geben ihn beim 
   assert.ok(!body.classList.contains("modal-open"));
 });
 
-test("Wassergaben im Tagesverlauf: vergangene bleiben, der Rest verteilt sich auf die offenen; eigene Menge; Neu aufteilen", () => {
+test("Wassergaben: gleichen die Mahlzeiten aus; vergangene bleiben, der Rest verteilt sich auf die offenen; eigene Menge; Neu aufteilen", () => {
   const w = boot({
     settings: { kcal: 752, ratio: 1.5, mahlzeiten: 4, weight: 9.2, mctShare: 0, view: "heute" },
     dayPlan: ["Compleat & KetoCal", "KetoCal & Pre Apta", "HiPP Hühnchen & Öl", "Compleat & KetoCal"].map(n => ({ key: "std:" + n })),
@@ -912,57 +912,74 @@ test("Wassergaben im Tagesverlauf: vergangene bleiben, der Rest verteilt sich au
   const done = () => rows().map(r => r.classList.contains("done"));
   const log = () => JSON.parse(w.localStorage.getItem("ketoplaner.v5")).settings.giftLog;
   const note = () => w.document.querySelector("#heute-content .gift-note");
-  // Morgens: gleichmäßig, nichts festgehalten
+  const pick = (i, name) => {
+    fire(w, w.document.querySelector('#heute-content [data-pick="' + i + '"]'));
+    fire(w, [...w.document.querySelectorAll("#picker-list .pick-row")].find(b => b.querySelector(".pick-name").textContent.startsWith(name)));
+  };
+  const setGift = (k, v) => { fire(w, rows()[k]); $(w, "gift-in").value = String(v); fire(w, $(w, "gift-ok")); };
+  // Morgens, ähnliche Mahlzeiten: gleichmäßig, nichts festgehalten
   assert.deepEqual(gifts(), [135, 135, 135, 135]); assert.deepEqual(done(), [false, false, false, false]);
   assert.equal(log(), undefined); assert.equal(note(), null);
+  assert.match($(w, "day-sums").querySelector(".dstat:nth-child(3)").title, /^Mahlzeiten \d+ ml \+ Wasser 4 × 135 ml$/);
+  // Ausgleich: nach einer Mahlzeit mit viel Flüssigkeit (Milchreis & Öl um 14:00) ist die Gabe kleiner; die Gabe vor dem
+  // Schlafen bekommt nie mehr als den Durchschnitt. Das ist die Vorgabe – kein Hinweis, nichts festgehalten.
+  pick(2, "Milchreis & Öl");
+  assert.deepEqual(gifts(), [135, 135, 110, 125]); assert.equal(note(), null); assert.equal(log(), undefined);
+  assert.match($(w, "day-sums").querySelector(".dstat:nth-child(3)").title, /^Mahlzeiten \d+ ml \+ Wasser 505 ml$/);
+  // … und nach einer mit wenig Flüssigkeit (gelöffelter Milchreis um 7:00) größer
+  pick(0, "Milchreis & Streichgenuss");
+  assert.deepEqual(gifts(), [165, 135, 105, 135]);
+  pick(0, "Compleat & KetoCal");
+  assert.deepEqual(gifts(), [135, 135, 110, 125]);
+  // Kopfzeile nennt den Durchschnitt mit „ca.“, weil die Gaben nicht alle gleich groß sind
+  assert.match($(w, "rx-chip").getAttribute("aria-label"), /zwischen den Mahlzeiten: ca\. 4 × 125 ml/);
   // 13:00 (App wird zurückgeholt): die Gaben um 8:45 und 12:15 sind vorbei und werden festgehalten
   w.__planNowMin = 13 * 60; fire(w, w.document, "visibilitychange");
   assert.deepEqual(done(), [true, true, false, false]);
   assert.deepEqual(log().ml, [135, 135, null, null]);
-  assert.equal(note(), null, "noch gleichmäßig – kein Hinweis");
-  // Mahlzeit um 14:00 tauschen (bringt mehr Flüssigkeit): nur die zwei offenen Gaben ändern sich
-  fire(w, w.document.querySelector('#heute-content [data-pick="2"]'));
-  fire(w, [...w.document.querySelectorAll("#picker-list .pick-row")].find(b => /^Milchreis & Öl/.test(b.querySelector(".pick-name").textContent)));
-  assert.deepEqual(gifts(), [135, 135, 120, 120]);
+  assert.equal(note(), null, "entspricht noch der Vorgabe – kein Hinweis");
+  // Eine vergangene Mahlzeit ändert sich nachträglich (10:30 war der gelöffelte Milchreis): die Gabe um 12:15 ist schon
+  // gegeben und bleibt bei 135 ml (Vorgabe wären 165), nur die zwei offenen Gaben nehmen den Rest auf
+  pick(1, "Milchreis & Streichgenuss");
+  assert.deepEqual(gifts(), [135, 135, 135, 135]);
   assert.match(note().textContent, /^Vergangene und eigene Mengen bleiben, der Rest ist auf die 2 offenen Gaben verteilt\. Neu aufteilen$/);
-  assert.match($(w, "day-sums").textContent, /921 \/ 920 ml/);
   // Eigene Menge für die Gabe um 15:45: Tipp auf die Zeile, 150 ml – die letzte Gabe bekommt den Rest
   fire(w, rows()[2]);
-  const inp = $(w, "gift-in"); assert.equal(inp.value, "120");
-  inp.value = "150"; fire(w, $(w, "gift-ok"));
-  assert.deepEqual(gifts(), [135, 135, 150, 90]);
+  assert.equal($(w, "gift-in").value, "135");
+  $(w, "gift-in").value = "150"; fire(w, $(w, "gift-ok"));
+  assert.deepEqual(gifts(), [135, 135, 150, 115]);
   assert.ok(rows()[2].classList.contains("own")); assert.deepEqual(log().own, [false, false, true, false]);
   // … und wieder zurück in die Verteilung: „zurücksetzen“ rechts in der Zeile (oder im Mengenfeld)
   assert.deepEqual(rows().map(r => r.querySelector(".slot-act").textContent), ["ändern", "ändern", "zurücksetzen", "ändern"]);
   fire(w, rows()[2].querySelector("[data-gift-reset]"));
-  assert.deepEqual(gifts(), [135, 135, 120, 120]);
-  fire(w, rows()[2]); $(w, "gift-in").value = "150"; fire(w, $(w, "gift-ok"));
+  assert.deepEqual(gifts(), [135, 135, 135, 135]);
+  setGift(2, 150);
   fire(w, rows()[2]); fire(w, $(w, "gift-own-reset"));
-  assert.deepEqual(gifts(), [135, 135, 120, 120]);
+  assert.deepEqual(gifts(), [135, 135, 135, 135]);
   // Auch eine vergangene Gabe lässt sich berichtigen (es wurden nur 100 ml gegeben)
-  fire(w, rows()[0]); $(w, "gift-in").value = "100"; fire(w, $(w, "gift-ok"));
-  assert.deepEqual(gifts(), [100, 135, 135, 135]);
-  // Neu aufteilen: alles wieder gleichmäßig auf alle vier Gaben
+  setGift(0, 100);
+  assert.deepEqual(gifts(), [100, 135, 150, 150]);
+  // Neu aufteilen: alles wieder nach der Vorgabe auf alle vier Gaben (ausgleichend)
   fire(w, $(w, "gift-reset"));
-  assert.deepEqual(gifts(), [125, 125, 125, 125]); assert.equal(note(), null);
+  assert.deepEqual(gifts(), [135, 165, 105, 135]); assert.equal(note(), null);
   assert.deepEqual(done(), [true, true, false, false]);
   // Eigene Menge für die letzte Gabe: die andere offene bekommt den Rest
-  fire(w, rows()[3]); $(w, "gift-in").value = "80"; fire(w, $(w, "gift-ok"));
-  assert.deepEqual(gifts(), [125, 125, 180, 80]);
-  // Abends, wenn alles vorbei ist, zeigt der Plan schon den nächsten Tag: nichts festgehalten, alles gleichmäßig –
+  setGift(3, 80);
+  assert.deepEqual(gifts(), [135, 165, 155, 80]);
+  // Abends, wenn alles vorbei ist, zeigt der Plan schon den nächsten Tag: nichts festgehalten, alles nach der Vorgabe –
   // auch wenn man jetzt für morgen alle Mahlzeiten neu einplant; eine eigene Menge gilt dann für morgen
   w.__planNowMin = 21 * 60; fire(w, w.document, "visibilitychange");
   assert.deepEqual(done(), [false, false, false, false]);
-  assert.deepEqual(gifts(), [125, 125, 125, 125]); assert.equal(note(), null);
-  fire(w, rows()[0]); $(w, "gift-in").value = "100"; fire(w, $(w, "gift-ok"));
-  assert.deepEqual(gifts(), [100, 135, 135, 135]);
+  assert.deepEqual(gifts(), [135, 165, 105, 135]); assert.equal(note(), null);
+  setGift(0, 100);
+  assert.deepEqual(gifts(), [100, 175, 115, 145]);
   { const t = new Date(); t.setDate(t.getDate() + 1); assert.equal(log().day, t.getFullYear() + "-" + String(t.getMonth() + 1).padStart(2, "0") + "-" + String(t.getDate()).padStart(2, "0")); }
   fire(w, rows()[0].querySelector("[data-gift-reset]"));
-  assert.deepEqual(gifts(), [125, 125, 125, 125]);
-  // Neuer Tag (anderes Datum im Merkzettel): alles wieder offen und gleichmäßig
+  assert.deepEqual(gifts(), [135, 165, 105, 135]);
+  // Neuer Tag (anderes Datum im Merkzettel): alles wieder offen und nach der Vorgabe
   const st = JSON.parse(w.localStorage.getItem("ketoplaner.v5")); st.settings.giftLog = { day: "2000-01-01", sig: "525,735,945,1125", ml: [100, 100, null, 80], own: [false, false, false, true] };
   const w2 = boot(st);
-  assert.deepEqual([...w2.document.querySelectorAll("#heute-content .zp-row.water")].map(r => parseInt(r.querySelector(".zp-wmeta").textContent, 10)), [125, 125, 125, 125]);
+  assert.deepEqual([...w2.document.querySelectorAll("#heute-content .zp-row.water")].map(r => parseInt(r.querySelector(".zp-wmeta").textContent, 10)), [135, 165, 105, 135]);
 });
 
 test("Milchreis & Öl: behält sein Wasser (sonst zu dick zum Sondieren), wird nicht auf 1,5 kcal/ml verringert", () => {

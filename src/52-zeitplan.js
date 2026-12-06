@@ -52,11 +52,12 @@
       over: d.maxMahlMl > 0 && per > d.maxMahlMl };
   }
   /* ---------- Wassergaben im Tagesverlauf ----------
-     Die Restflüssigkeit wird gleichmäßig auf die Gaben verteilt (waterPlan). Im Lauf des Tages gilt aber:
+     Die Restflüssigkeit wird ausgleichend auf die Gaben verteilt (giftSpread: nach einer Mahlzeit mit viel Flüssigkeit
+     weniger, nach einer mit wenig mehr; bei gleichen Mahlzeiten gleichmäßig). Im Lauf des Tages gilt außerdem:
      · Ist die Uhrzeit einer Gabe vorbei (15 Minuten, wie die Hinterlegung „als Nächstes“), wird ihre Menge festgehalten –
        ein später geänderter Plan verteilt nur noch den Rest auf die offenen Gaben.
      · Jede Gabe kann eine eigene Menge bekommen (Tipp auf die Zeile); auch dann passt sich der Rest an.
-     · „Neu aufteilen“ verwirft alles Festgehaltene und verteilt wieder gleichmäßig auf alle Gaben.
+     · „Neu aufteilen“ verwirft alles Festgehaltene und verteilt wieder nach der Vorgabe auf alle Gaben.
      Gemerkt in settings.giftLog = { day, sig, ml: [ml|null …], own: [bool …] } – gilt nur für den heutigen Tag und die
      heutigen Uhrzeiten (sig) und wird als Einstellung zwischen den Geräten abgeglichen. */
   const GIFT_DONE_MIN = 15;
@@ -90,21 +91,50 @@
     if (!ml.some(v => v != null)) delete state.settings.giftLog;
     else state.settings.giftLog = { day: planDay(times), sig: giftSig(times), ml, own: own.map(Boolean) };
   }
-  // Mengen aller Gaben des Tages: festgehaltene und eigene bleiben, der Rest verteilt sich auf die offenen.
-  function giftPlan(d, wp, times) {
-    const log = giftLog(times), fixed = log.ml.map(v => v != null), any = fixed.some(Boolean);
-    const fixedSum = log.ml.reduce((a, v) => a + (v || 0), 0), open = fixed.filter(x => !x).length;
-    const restOpen = wp.rest - fixedSum;
-    // Weicht nichts Festgehaltenes von der gleichmäßigen Menge ab, bleibt es bei ihr (kein Springen durch die 5-ml-Rundung)
-    const even = log.ml.every(v => v == null || Math.abs(v - wp.per) < 0.5);
-    const perOpen = even ? wp.per : ((d.fluidDay > 0 && restOpen > 10 && open > 0) ? Math.max(10, Math.round(restOpen / open / 5) * 5) : 0);
-    const ml = log.ml.map(v => v != null ? v : perOpen), sum = ml.reduce((a, v) => a + v, 0);
-    const past = giftPast(times);
-    return { ml, fixed, own: log.own, past, perOpen, open, sum, any, total: (wp.total - wp.per * wp.n) + sum,
-      uneven: any && ml.some(v => Math.abs(v - wp.per) > 0.5),
+  // Verteilt `rest` ml auf die Gaben `idx` – ausgleichend: nach einer Mahlzeit mit viel Flüssigkeit ist die Gabe kleiner,
+  // nach einer mit wenig größer, sodass Mahlzeit + Gabe danach über den Tag etwa gleich viel ergeben (die Summe bleibt).
+  // Die Gabe vor dem Schlafen bekommt dabei nie mehr als den Durchschnitt (nichts Zusätzliches vor dem Hinlegen);
+  // was dort wegfällt, verteilt sich auf die anderen. Gerundet auf 5 ml, mindestens 10 ml.
+  function giftSpread(d, rest, idx, times, dm) {
+    const out = {}; idx.forEach(k => { out[k] = 0; });
+    if (!(d.fluidDay > 0) || !(rest > 10) || !idx.length) return out;
+    const fl = (k) => { const m = dm && dm.meals[times.gifts[k].after]; return m ? num(m.fluid) : 0; };
+    const base = rest / idx.length, avg = idx.reduce((a, k) => a + fl(k), 0) / idx.length;
+    const raw = {}; idx.forEach(k => { raw[k] = base + (avg - fl(k)); });
+    // Abendgabe begrenzen, Negatives auf 0 – der Unterschied geht jeweils gleichmäßig an die übrigen Gaben
+    const lock = {};
+    for (let pass = 0; pass < idx.length; pass++) {
+      let moved = 0, hit = false;
+      idx.forEach(k => {
+        if (lock[k]) return;
+        const cap = times.gifts[k].kind === "abend" && idx.length > 1 ? base : Infinity;
+        if (raw[k] > cap + 1e-9) { moved += raw[k] - cap; raw[k] = cap; lock[k] = true; hit = true; }
+        else if (raw[k] < 0) { moved += raw[k]; raw[k] = 0; lock[k] = true; hit = true; }
+      });
+      const free = idx.filter(k => !lock[k]);
+      if (!hit || !free.length) break;
+      free.forEach(k => { raw[k] += moved / free.length; });
+    }
+    idx.forEach(k => { out[k] = raw[k] < 5 ? 0 : Math.max(10, Math.round(raw[k] / 5) * 5); });
+    return out;
+  }
+  // Mengen aller Gaben des Tages: festgehaltene und eigene bleiben, der Rest verteilt sich (ausgleichend) auf die offenen.
+  function giftPlan(d, wp, times, dm) {
+    const log = giftLog(times), all = times.gifts.map((_, k) => k);
+    const fixed = log.ml.map(v => v != null), any = fixed.some(Boolean);
+    // Vorgabe ohne Festgehaltenes – weicht nichts davon ab, gilt sie unverändert (kein Springen durch die 5-ml-Rundung)
+    const planMap = giftSpread(d, wp.rest, all, times, dm), plan = all.map(k => planMap[k]);
+    const same = log.ml.every((v, k) => v == null || Math.abs(v - plan[k]) < 0.5);
+    const fixedSum = log.ml.reduce((a, v) => a + (v || 0), 0), openIdx = all.filter(k => !fixed[k]);
+    const openMap = same ? planMap : giftSpread(d, wp.rest - fixedSum, openIdx, times, dm);
+    const ml = log.ml.map((v, k) => v != null ? v : openMap[k]), sum = ml.reduce((a, v) => a + v, 0);
+    const pos = ml.filter(v => v > 0);
+    return { ml, plan, fixed, own: log.own, past: giftPast(times), open: openIdx.length, sum, any, total: (wp.total - wp.per * wp.n) + sum,
+      uneven: any && ml.some((v, k) => Math.abs(v - plan[k]) > 0.5),  // weicht von der Vorgabe ab → „Neu aufteilen“ anbieten
+      equal: pos.length === ml.length && pos.every(v => v === pos[0]), n: pos.length,
       max: ml.reduce((a, v) => Math.max(a, v), 0), over: d.maxMahlMl > 0 && ml.some(v => v > d.maxMahlMl) };
   }
-  function giftPlanNow(d) { const times = zeitTimes(d), dm = dayMeals(d), wp = waterPlan(d, dm.sum, times); return { times, dm, wp, gp: giftPlan(d, wp, times) }; }
+  function giftPlanNow(d) { const times = zeitTimes(d), dm = dayMeals(d), wp = waterPlan(d, dm.sum, times); return { times, dm, wp, gp: giftPlan(d, wp, times, dm) }; }
   // Vergangene Gaben festhalten; true, wenn dabei etwas neu festgehalten wurde.
   function giftLogFreeze(d) {
     if (!(d.fluidDay > 0)) return false;
@@ -157,8 +187,10 @@
   }
   // Kurzfassung der Wassergaben (Kopfzeile, Vorgaben): „4 × 130 ml“.
   function waterGiftsText(d) {
-    const dm = dayMeals(d), wp = waterPlan(d, dm.sum, zeitTimes(d));
-    return { wp, text: wp.per > 0 ? wp.n + " × " + fmt(wp.per, 0) + " ml" : "keine", est: dm.known < d.mahl };
+    const times = zeitTimes(d), dm = dayMeals(d), wp = waterPlan(d, dm.sum, times);
+    // Die Gaben gleichen die Mahlzeiten aus und sind dann nicht alle gleich groß – die Kurzfassung nennt den Durchschnitt („ca.“)
+    const plan = giftSpread(d, wp.rest, times.gifts.map((_, k) => k), times, dm), vals = Object.keys(plan).map(k => plan[k]);
+    return { wp, text: wp.per > 0 ? wp.n + " × " + fmt(wp.per, 0) + " ml" : "keine", est: dm.known < d.mahl || vals.some(v => v !== vals[0]) };
   }
   // Uhrzeiten-Felder sind eingeklappt („Uhrzeiten“ in der Werkzeugzeile klappt sie auf); bei ungültigen Zeiten immer offen.
   let zpEdit = false;
@@ -184,7 +216,7 @@
   function giftNoteHtml(gp) {
     if (!(gp && gp.any && gp.uneven)) return "";
     return '<div class="hint info gift-note">Vergangene und eigene Mengen bleiben, der Rest ist auf ' + (gp.open === 1 ? "die offene Gabe" : "die " + gp.open + " offenen Gaben") +
-      ' verteilt. <button type="button" class="tlink" id="gift-reset" title="Alles wieder gleichmäßig auf alle Gaben verteilen">Neu aufteilen</button></div>';
+      ' verteilt. <button type="button" class="tlink" id="gift-reset" title="Alles wieder nach der Vorgabe auf alle Gaben verteilen">Neu aufteilen</button></div>';
   }
   function zeitplanSettings(times) {
     const field = (id, label, val) => '<label class="zp-f"><span>' + label + '</span><input id="' + id + '" type="time" value="' + escapeHtml(String(val)) + '"></label>';

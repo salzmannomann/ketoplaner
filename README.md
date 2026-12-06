@@ -315,12 +315,15 @@ der Erinnerung), darunter die Zutaten; Warnungen stehen rot mit „▲“ unter 
 Mahlzeiten), ist die Menge markiert. **„tauschen“** öffnet die Rezeptauswahl, ein Tipp
 öffnet das Rezept; offene Mahlzeiten stehen kursiv („Mahlzeit 3 · offen“) mit **„wählen“**.
 
-**Wassergaben im Tagesverlauf:** Die Restflüssigkeit wird gleichmäßig auf die Gaben verteilt. Ist
+**Wassergaben im Tagesverlauf:** Die Restflüssigkeit wird **ausgleichend** auf die Gaben verteilt:
+nach einer Mahlzeit mit viel Flüssigkeit ist die Gabe kleiner, nach einer mit wenig größer, sodass
+Mahlzeit und Gabe danach über den Tag etwa gleich viel ergeben (bei gleichen Mahlzeiten sind die
+Gaben gleich groß; die Gabe vor dem Schlafen bekommt nie mehr als den Durchschnitt). Ist
 die Uhrzeit einer Gabe vorbei (15 Minuten), bleibt ihre Menge stehen (grau) – ändert sich der Plan
 später, verteilt sich nur der Rest auf die noch offenen Gaben. **„ändern“** rechts in der Zeile
 (oder ein Tipp auf die Gabe) setzt eine **eigene Menge** (auch nachträglich für eine vergangene);
 der Rest passt sich an, **„zurücksetzen“** gibt die Gabe wieder in die Verteilung. **„Neu
-aufteilen“** direkt unter der Zeitleiste verteilt wieder alles gleichmäßig. Ist am Abend alles
+aufteilen“** direkt unter der Zeitleiste verteilt wieder alles nach dieser Vorgabe. Ist am Abend alles
 vorbei, zeigt der Plan schon den nächsten Tag: nichts ist festgehalten, und was man jetzt plant
 oder einstellt, gilt für morgen. Das gilt jeweils für den
 heutigen Tag und wird mit den anderen Geräten abgeglichen.

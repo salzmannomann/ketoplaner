@@ -138,7 +138,7 @@
     const d = derived(); ensureDayPlan(d);
     renderHeader(d); // Kopf-Pille (Wassergaben) passt sich sofort an, z. B. nach Leeren oder neuem Rezept
     giftLogFreeze(d); // vergangene Wassergaben festhalten, bevor neu verteilt wird
-    const times = zeitTimes(d), dm = dayMeals(d), wp = waterPlan(d, dm.sum, times), gp = giftPlan(d, wp, times);
+    const times = zeitTimes(d), dm = dayMeals(d), wp = waterPlan(d, dm.sum, times), gp = giftPlan(d, wp, times, dm);
     planRenderSig = giftStateSig(times);
     const tot = { kcal: 0, eiweiss: 0, fett: 0, kh: 0, mct: 0, raps: 0, fluid: 0, filled: 0 };
     const facts = [];
@@ -201,7 +201,7 @@
     const kcalTitle = "Ziel " + fmt(d.kcalMahl * Math.max(1, tot.filled), 0) + " kcal für " + tot.filled + " geplante Mahlzeit" + (tot.filled === 1 ? "" : "en") + " · mindestens " + fmt(kcalMinZiel, 0);
     const protTitle = pst === "high" ? "mehr als das Doppelte des Eiweiß-Ziels" : pst === "low" ? "unter dem Eiweiß-Ziel" : "Eiweiß";
     const fluidLow = gp.total < d.fluidDay - 15;
-    const fluidTitle = "Mahlzeiten " + fmt(dm.sum, 0) + " ml" + (gp.uneven ? (gp.sum > 0 ? " + Wasser " + fmt(gp.sum, 0) + " ml" : "") : (wp.per > 0 ? " + Wasser " + wp.n + " × " + fmt(wp.per, 0) + " ml" : "")) + (est ? " · offene Mahlzeiten geschätzt" : "");
+    const fluidTitle = "Mahlzeiten " + fmt(dm.sum, 0) + " ml" + (gp.sum > 0 ? " + Wasser " + (gp.equal ? gp.n + " × " + fmt(gp.max, 0) : fmt(gp.sum, 0)) + " ml" : "") + (est ? " · offene Mahlzeiten geschätzt" : "");
     const ratioBad = tot.filled && ratioClass(ratioDay, d.ratio) !== "ok";
     const sums = '<div class="day-sum" id="day-sums">' +
       stat(kcalLow ? "warn" : "", fmt(tot.kcal, 0), "/ " + fmt(d.kcal, 0) + " kcal", kcalTitle) +
@@ -613,7 +613,7 @@
   // Menge – je eine Zeile), darunter jedes Rezept nur einmal mit seinen Zutaten je Portion zum Abwiegen (zwei Spalten,
   // Gramm fett) und den Uhrzeiten, zu denen es gegeben wird. Die Schrift passt sich an (fitKitchenCard).
   function printDayPlan(d, facts) {
-    const times = zeitTimes(d), dm = dayMeals(d), wp = waterPlan(d, dm.sum, times), gp = giftPlan(d, wp, times);
+    const times = zeitTimes(d), dm = dayMeals(d), wp = waterPlan(d, dm.sum, times), gp = giftPlan(d, wp, times, dm);
     const rows = [], groups = [];
     times.meals.forEach((t, i) => {
       const m = dm.meals[i], f = facts[i], note = slotNote(state.dayPlan[i], f);
