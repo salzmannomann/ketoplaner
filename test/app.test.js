@@ -941,6 +941,7 @@ test("Wassergaben: gleichen die Mahlzeiten aus; vergangene bleiben, der Rest ver
   // Auch die vergangenen Mahlzeiten (7:00 und 10:30) stehen grau, die kommenden nicht
   const mealsDone = () => [...w.document.querySelectorAll("#heute-content .zp-row.meal")].map(r => r.classList.contains("done"));
   assert.deepEqual(mealsDone(), [true, true, false, false]);
+  assert.match(rows()[0].querySelector(".zp-wmeta").textContent, /^135 ml · ca\. 10 min$/, "vergangene Gabe zeigt die Dauer wie die Mahlzeiten");
   // Eine vergangene Mahlzeit ändert sich nachträglich (10:30 war der gelöffelte Milchreis): die Gabe um 12:15 ist schon
   // gegeben und bleibt bei 135 ml (Vorgabe wären 165), nur die zwei offenen Gaben nehmen den Rest auf
   pick(1, "Milchreis & Streichgenuss");

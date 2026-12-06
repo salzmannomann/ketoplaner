@@ -238,7 +238,7 @@
         ? '<span class="zp-vol zp-wmeta zp-gift-edit"><input type="text" inputmode="numeric" autocomplete="off" class="amt-edit zp-gift-in" id="gift-in" aria-label="Menge in ml" value="' + fmt(ml, 0) + '"> ml ' +
           '<button type="button" class="tlink" id="gift-ok">Übernehmen</button>' + (own ? '<button type="button" class="tlink" id="gift-own-reset">Zurücksetzen</button>' : '') + '<button type="button" class="tlink" id="gift-cancel">Abbrechen</button></span>'
         : '<span class="zp-vol zp-wmeta" title="' + (done ? "festgehalten" : "etwa " + WASSER_ML_MIN + " ml pro Minute") + ' – tippen, um die Menge zu ändern">' + fmt(ml, 0) + ' ml' +
-          (done ? '' : ' · <span class="ca">ca. </span>' + wasserMin(ml) + ' min') + sleep + '</span>';
+          (ml > 0 ? ' · <span class="ca">ca. </span>' + wasserMin(ml) + ' min' : '') + sleep + '</span>';
       rows.push({ t: g.t, html: '<div class="zp-row water' + (done ? ' done' : '') + (own ? ' own' : '') + '"' + (giftEdit === k ? '' : ' role="button" tabindex="0"') + ' data-gift="' + k + '"><span class="zp-time">' + fmtHM(g.t) + '</span>' +
         '<span class="zp-txt"><span class="zp-wname">' + GIFT_DRINK + (g.kind === "abend" ? '<span class="zp-sub"> vor dem Schlafen</span>' : '') + '</span>' + meta + '</span>' +
         // rechts wie „tauschen“ bei den Mahlzeiten: „ändern“ bzw. bei eigener Menge „zurücksetzen“
