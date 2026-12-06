@@ -74,8 +74,16 @@ const RECIPES_SONDE = [
     ketocal: false,
     angeruehrt: true,
     ohneWasser: true,
-    zubereitung: "SPAR Natur*pur Bio-Milchreis (190-g-Glas) und Schärdinger Streichgenuss („Joghurtbutter“): die angezeigten Mengen abwiegen. Den Milchreis leicht erwärmen (Wasserbad oder kurz in der Mikrowelle, handwarm genügt), den Streichgenuss dazugeben und rühren, bis er ganz geschmolzen ist und sich nichts mehr absetzt – kalt bleibt er in Flöckchen, die die Spritze verstopfen. Bei Bedarf kurz mit dem Stabmixer glatt pürieren. Ein Glas reicht für mehrere Mahlzeiten – Reste verschlossen im Kühlschrank aufbewahren (Angabe am Glas beachten).",
+    zubereitung: "SPAR Natur*pur Bio-Milchreis (190-g-Glas) und Schärdinger Streichgenuss („Joghurtbutter“): die angezeigten Mengen abwiegen. Den Streichgenuss gründlich in den Milchreis einrühren – leicht erwärmt (handwarm genügt) verteilt er sich am besten. Zum Füttern mit dem Löffel, ohne Wasser; zum Sondieren gibt es „Milchreis & Öl“. Ein Glas reicht für mehrere Mahlzeiten – Reste verschlossen im Kühlschrank aufbewahren (Angabe am Glas beachten).",
     items: [ { food: "SPAR Natur*pur Bio-Milchreis", grams: 70 }, { food: "Streichgenuss (Schärdinger)", grams: 19 } ],
+  },
+  {
+    name: "Milchreis & Öl",
+    icon: "🍚",
+    ketocal: false,
+    angeruehrt: true,
+    zubereitung: "Zum Sondieren, z. B. für den Rest aus dem Glas: SPAR Natur*pur Bio-Milchreis (190-g-Glas) abwiegen, mit dem Wasser glatt verrühren und das Rapsöl gründlich einrühren – fertig, ganz ohne Kochen. Für eine andere Menge einfach die Gramm beim Milchreis ändern, Öl und Wasser rechnen mit. Reste verschlossen im Kühlschrank aufbewahren (Angabe am Glas beachten).",
+    items: [ { food: "SPAR Natur*pur Bio-Milchreis", grams: 70 }, { food: "Rapsöl", grams: 14 }, { food: "Wasser", grams: 30 } ],
   },
   {
     name: "Hendl & Zucchini",
