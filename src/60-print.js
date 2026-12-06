@@ -236,7 +236,8 @@
     const oilStepP = quick ? null : oilFeedStep(rec, items); if (oilStepP && steps.length) steps.push(escapeHtml(oilStepP));
     const prep = steps.length
       ? "<h2>" + (rec.varoma ? "Zubereitung mit Varoma (dämpfen)" : "Zubereitung") + "</h2><ol>" + steps.map(s => "<li>" + s + "</li>").join("") + "</ol>" +
-        (!rec.angeruehrt ? "<div class='box'>Vor dem Abfüllen durch ein feines Sieb streichen, damit nichts die Spritze verstopft." + (showMult ? " Garzeiten gelten für eine Portion – bei der größeren Menge länger garen, bis alles weich ist." : "") + " Im Kühlschrank lagern.</div>" : "")
+        (!rec.angeruehrt && isLoeffel(rec) ? "<div class='box'>Zum Löffeln – nicht sondieren. Im Kühlschrank lagern.</div>" : "") +
+        (!rec.angeruehrt && !isLoeffel(rec) ? "<div class='box'>Vor dem Abfüllen durch ein feines Sieb streichen, damit nichts die Spritze verstopft." + (showMult ? " Garzeiten gelten für eine Portion – bei der größeren Menge länger garen, bis alles weich ist." : "") + " Im Kühlschrank lagern.</div>" : "")
       : "";
     const pState = proteinState(sumPer.eiweiss, d.eiweissMahl);
     // Kennzeile: beginnt mit dem Verhältnis; die Fettbasis zeigen Name und Zutatenliste, die Herkunft steht am Ende

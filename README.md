@@ -388,13 +388,18 @@ Gläschen-Rezepte **„HiPP Hühnchen & Öl"**, **„HiPP Rind & Öl"**, **„Hi
 Gemüse & Öl"** und **„HiPP Rind & Gemüse & Öl"** (HiPP Bio-Fleischzubereitung
 125 g bzw. Gemüse-Allerlei 190 g – in Österreich bei Spar, Billa und dm erhältlich;
 Menü-Gläser mit Reis/Erdäpfeln sind wegen der Kohlenhydrate bewusst nicht dabei)
-und **„Milchreis & Streichgenuss"** bzw. **„Milchreis & Öl"** (SPAR Natur\*pur Bio-Milchreis
-190 g – mit Schärdinger Streichgenuss zum Löffeln ohne Wasser, mit Rapsöl und Wasser zum
+und **„Milchreis & Öl"** (SPAR Natur\*pur Bio-Milchreis 190 g mit Rapsöl und Wasser zum
 Sondieren; der Milchreis liefert viele Kohlenhydrate, deshalb bleibt die Portion klein und das
 Eiweiß niedrig)
 sowie die Pulver-Mischungen **„KetoCal & Pre Apta"**, **„Compleat & KetoCal"** und
 **„Compleat & KetoCal & Pre Apta"** (Nestlé Compleat **Paediatric** Nature Mix; für die
 Ausschleich-Phase das verordnete Verhältnis eingeben, z. B. 1:1 oder 0,67:1).
+
+**Zum Löffeln:** Alle Rezepte sind zum Sondieren gedacht – außer denen in der Gruppe
+**„Zum Löffeln"** (derzeit **„Milchreis & Streichgenuss"**). Löffel-Rezepte bekommen kein
+zusätzliches Wasser (die Flüssigkeit kommt über die Gaben zwischen den Mahlzeiten), im
+Tagesplan steht „zum Löffeln" statt der Sondierdauer, und Sieb- und Spritzenhinweise
+entfallen. Eigene Löffel-Rezepte entstehen im Editor über das Häkchen **„Zum Löffeln"**.
 
 **Compleat-Packung (500 ml, offen 3 Tage haltbar):** Die Compleat-Rezepte zeigen
 auf dem Blatt Tag, für wie viele Mahlzeiten eine Packung bei der aktuellen Rechnung

@@ -73,8 +73,8 @@ const RECIPES_SONDE = [
     icon: "🍚",
     ketocal: false,
     angeruehrt: true,
-    ohneWasser: true,
-    zubereitung: "SPAR Natur*pur Bio-Milchreis (190-g-Glas) und Schärdinger Streichgenuss („Joghurtbutter“): die angezeigten Mengen abwiegen. Den Streichgenuss gründlich in den Milchreis einrühren – leicht erwärmt (handwarm genügt) verteilt er sich am besten. Zum Füttern mit dem Löffel, ohne Wasser; zum Sondieren gibt es „Milchreis & Öl“. Ein Glas reicht für mehrere Mahlzeiten – Reste verschlossen im Kühlschrank aufbewahren (Angabe am Glas beachten).",
+    gabe: "loeffel",
+    zubereitung: "SPAR Natur*pur Bio-Milchreis (190-g-Glas) und Schärdinger Streichgenuss („Joghurtbutter“): die angezeigten Mengen abwiegen. Den Streichgenuss gründlich in den Milchreis einrühren – leicht erwärmt (handwarm genügt) verteilt er sich am besten. Zum Löffeln, ohne Wasser; zum Sondieren gibt es „Milchreis & Öl“. Ein Glas reicht für mehrere Mahlzeiten – Reste verschlossen im Kühlschrank aufbewahren (Angabe am Glas beachten).",
     items: [ { food: "SPAR Natur*pur Bio-Milchreis", grams: 70 }, { food: "Streichgenuss (Schärdinger)", grams: 19 } ],
   },
   {

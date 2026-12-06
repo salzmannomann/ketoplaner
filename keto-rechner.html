@@ -1839,8 +1839,8 @@ const RECIPES_SONDE = [
     icon: "🍚",
     ketocal: false,
     angeruehrt: true,
-    ohneWasser: true,
-    zubereitung: "SPAR Natur*pur Bio-Milchreis (190-g-Glas) und Schärdinger Streichgenuss („Joghurtbutter“): die angezeigten Mengen abwiegen. Den Streichgenuss gründlich in den Milchreis einrühren – leicht erwärmt (handwarm genügt) verteilt er sich am besten. Zum Füttern mit dem Löffel, ohne Wasser; zum Sondieren gibt es „Milchreis & Öl“. Ein Glas reicht für mehrere Mahlzeiten – Reste verschlossen im Kühlschrank aufbewahren (Angabe am Glas beachten).",
+    gabe: "loeffel",
+    zubereitung: "SPAR Natur*pur Bio-Milchreis (190-g-Glas) und Schärdinger Streichgenuss („Joghurtbutter“): die angezeigten Mengen abwiegen. Den Streichgenuss gründlich in den Milchreis einrühren – leicht erwärmt (handwarm genügt) verteilt er sich am besten. Zum Löffeln, ohne Wasser; zum Sondieren gibt es „Milchreis & Öl“. Ein Glas reicht für mehrere Mahlzeiten – Reste verschlossen im Kühlschrank aufbewahren (Angabe am Glas beachten).",
     items: [ { food: "SPAR Natur*pur Bio-Milchreis", grams: 70 }, { food: "Streichgenuss (Schärdinger)", grams: 19 } ],
   },
   {
@@ -3153,7 +3153,8 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var n,r,i,a,
   /* ---------- Gruppen & Schnellfilter ----------
      Die Rezepte sind nach der Hauptzutat gruppiert („Was habe ich da?“):
      Geflügel, Rind & Schwein, Fisch, Ei, Erdäpfel & Gemüse, Obst & Brei und
-     „Angerührt“ (ohne Kochen: Fertigprodukte und Pulver-Mischungen); dazu „Favoriten“ als eigener Chip. */
+     „Angerührt“ (ohne Kochen: Fertigprodukte und Pulver-Mischungen), „Zum Löffeln“ (nicht zum Sondieren);
+     dazu „Favoriten“ als eigener Chip. */
   const FILTERS = [
     { id: "alle", label: "Alle" },
     { id: "favoriten", label: "Favoriten" },
@@ -3164,10 +3165,15 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var n,r,i,a,
     { id: "gemuese", label: "Erdäpfel & Gemüse" },
     { id: "obst", label: "Obst & Brei" },
     { id: "angeruehrt", label: "Angerührt" },
+    { id: "loeffel", label: "Zum Löffeln" },
   ];
+  // Rezepte zum Löffeln (rec.gabe === "loeffel"): eigene Gruppe, kein zusätzliches Wasser, keine Sondierdauer,
+  // keine Sieb- und Spritzenhinweise. Alle anderen Rezepte sind zum Sondieren gedacht.
+  function isLoeffel(rec) { return !!rec && rec.gabe === "loeffel"; }
   function groupLabel(rec) { const g = recipeGroup(rec), f = FILTERS.find(x => x.id === g); return f ? f.label : ""; }
   // Primäre Gruppe eines Rezepts (aus den Zutaten abgeleitet; Fleisch/Fisch haben Vorrang).
   function recipeGroup(rec) {
+    if (isLoeffel(rec)) return "loeffel";
     if (rec.angeruehrt) return "angeruehrt";
     let g = null, egg = false, fruit = false;
     rec.items.forEach(it => {
@@ -3565,7 +3571,13 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var n,r,i,a,
   }
   // Alle Rezepte: zuerst eigene, dann Standard; ketocal/Tags abgeleitet
   function allRecipes() {
-    const saved = state.savedRecipes.map(sr => ({
+    const saved = state.savedRecipes.map(sr => sr.gabe === "loeffel" ? ({
+      // Eigenes Rezept zum Löffeln: wird nicht verdünnt und nicht gesiebt
+      custom: true, key: sr.key, name: sr.name, icon: sr.icon || "📝", gabe: "loeffel",
+      ketocal: hasKetoCal(sr.items), items: sr.items,
+      thermomix: sr.thermomix || "Zutaten vorbereiten und fein pürieren oder zerdrücken; Butter, Obers oder Creme gleich mit einrühren.",
+      zubereitung: sr.zubereitung || "Eigenes Rezept zum Löffeln – Zutaten vorbereiten und pürieren oder zerdrücken; Butter, Obers oder Creme gleich mit einrühren.",
+    }) : ({
       custom: true, key: sr.key, name: sr.name, icon: sr.icon || "📝",
       ketocal: hasKetoCal(sr.items), items: sr.items,
       // Öl kommt nicht in den Mixer (eigener letzter Schritt „in jede Portion einrühren“); Butter/Obers schon.
@@ -4757,6 +4769,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var n,r,i,a,
     const fav = isFav(rec);
     const tags = [];
     if (rec.quelle) tags.push("Diätologie");
+    if (isLoeffel(rec)) tags.push("zum Löffeln");
     // Fettbasis steht nicht mehr hier (der Name zeigt „mit KetoCal“, die Zutatenliste den Rest) – nur die Herkunft
     if (rec.custom) tags.push("eigenes Rezept");
     const tile = el("div", { class: "tile", tabindex: "0", role: "button", "data-key": recipeKey(rec) });
@@ -5858,9 +5871,9 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var n,r,i,a,
     // behalten aber mindestens das Mindestwasser zum Pürieren (Küche), angerührte mindestens 10 ml. Gemüse ist selbst sehr
     // wasserreich, solche Breie bleiben dann etwas dünner. Gemerktes Wasser hat Vorrang.
     let densityAdjusted = false, waterTrimmed = false, waterAtMin = false;
-    // Rezepte mit „ohneWasser“ (z. B. Milchreis-Glas mit Streichgenuss) werden so gegeben, wie sie sind – kein Wasser dazu;
-    // die Flüssigkeit kommt dann über die Gaben zwischen den Mahlzeiten.
-    if (d.wasserModus === "zwischen" && d.maxDichte > 0 && !hasWaterOverride && !rec.ohneWasser) {
+    // Rezepte zum Löffeln (z. B. Milchreis-Glas mit Streichgenuss) werden so gegeben, wie sie sind – kein Wasser dazu,
+    // keines weg; die Flüssigkeit kommt dann über die Gaben zwischen den Mahlzeiten.
+    if (d.wasserModus === "zwischen" && d.maxDichte > 0 && !hasWaterOverride && !isLoeffel(rec)) {
       const isW3 = (it) => /wasser/i.test(it.food);
       const kcalM = sumMacros(res.items).kcal, vol = volumeMl(res.items);
       const stdW = res.items.filter(isW3).reduce((a, it) => a + num(it.grams), 0);
@@ -5903,7 +5916,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var n,r,i,a,
     const oils = items.filter(it => isOilN(it.food));
     const sum = sumMacros(items);
     return {
-      rec, res: mv.res, sum, ratio: ratioOf(sum), fluid: mv.fluid,
+      rec, res: mv.res, sum, ratio: ratioOf(sum), fluid: mv.fluid, loeffel: isLoeffel(rec),
       gNoOil: noOil.reduce((a, it) => a + num(it.grams), 0), mlNoOil: volumeMl(noOil),
       oils, hasOil: oils.length > 0,
       gMct: oils.filter(it => it.food === "MCT-Öl C8+C10").reduce((a, it) => a + num(it.grams), 0),
@@ -6067,7 +6080,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var n,r,i,a,
     const sibs = siblingVariants(rec).filter(v => computeAdjustedRecipe(v, d.kcalMahl, d.ratio).ok);
     // Kopf: Verhältnis-Pille, grau Diätologie · eigenes Rezept. Die Fettbasis steht nicht als Schild da – sie zeigt sich
     // am Namenszusatz „· mit KetoCal“ und in der Zutatenliste.
-    const headTags = [rec.quelle ? "Diätologie" : "", rec.custom ? "eigenes Rezept" : ""].filter(Boolean);
+    const headTags = [rec.quelle ? "Diätologie" : "", isLoeffel(rec) ? "zum Löffeln" : "", rec.custom ? "eigenes Rezept" : ""].filter(Boolean);
     let basisSeg = "";
     if (sibs.length) {
       // Link „Auch mit KetoCal“ / „Auch ohne KetoCal“ (ohne Butter/Rapsöl im Text)
@@ -6191,7 +6204,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var n,r,i,a,
     const ratioLine = '<div class="hint ratio-line">Fertig <strong>' + fmt(volPer, 0) + ' ml für ' + fmt(sumPer.kcal, 0) + ' kcal</strong> (Nahrung ' + fmt(foodPer, 0) + ' g + Wasser ' + fmt(waterPer, 0) + ' ml) – bei mehr Kalorien wächst alles im gleichen Verhältnis</div>';
     const fluidLine = ratioLine + (d.fluidDay > 0
       ? '<div class="hint fluid-line">Flüssigkeit ca. <strong>' + fmt(fluidPer, 0) + ' ml</strong> (Zutaten ' + fmt(foodFluidPer, 0) + ' + Wasser ' + fmt(waterPer, 0) + ')' +
-        (mv.densityAdjusted ? ' · Wasser so weit erhöht, dass die Mahlzeit ' + fmt(d.maxDichte, 1) + ' kcal/ml hat' : mv.waterAtMin ? ' · Wasser verringert, aber mindestens ' + fmt(breiWasserMin(d), 0) + ' ml zum Pürieren (Küche)' : mv.waterTrimmed ? ' · Wasser so weit verringert, dass die Mahlzeit ' + fmt(d.maxDichte, 1) + ' kcal/ml hat' : hasWaterOverride ? ' · eigene Wassermenge' : (rec.ohneWasser && !(waterPer > 0)) ? ' · ohne Wasser zubereitet' : ' · Wasser wie im Rezept') + ', der Rest der Tagesmenge kommt als Wassergaben' +
+        (mv.densityAdjusted ? ' · Wasser so weit erhöht, dass die Mahlzeit ' + fmt(d.maxDichte, 1) + ' kcal/ml hat' : mv.waterAtMin ? ' · Wasser verringert, aber mindestens ' + fmt(breiWasserMin(d), 0) + ' ml zum Pürieren (Küche)' : mv.waterTrimmed ? ' · Wasser so weit verringert, dass die Mahlzeit ' + fmt(d.maxDichte, 1) + ' kcal/ml hat' : hasWaterOverride ? ' · eigene Wassermenge' : isLoeffel(rec) ? ' · zum Löffeln, ' + (waterPer > 0 ? 'Wasser wie im Rezept' : 'ohne Wasser zubereitet') : ' · Wasser wie im Rezept') + ', der Rest der Tagesmenge kommt als Wassergaben' +
         (bigVol ? ' · <strong class="attn-txt">' + fmt(volPer, 0) + ' ml auf einmal, über ' + fmt(d.maxMahlMl, 0) + ' ml</strong>' : '') + '</div>'
       : "");
     const fluidDayNote = d.fluidDay > 0 ? zwischenText(d, fluidPer) : "";
@@ -6308,13 +6321,13 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var n,r,i,a,
       '<div class="detail-tiles facts three fill-tiles">' +
         fact("", '<span class="fill-big">' + fmt(perGnoOil, 0) + ' g</span>', "je Portion" + (hasOil ? " ohne Öl" : "")) +
         fact("", fmt(volPer, 0) + " ml", "Volumen" + (hasOil ? " mit Öl" : "")) +
-        fact("", spritzen + " × 60 ml", "Spritzen", "ca. " + fmt(volPer / 60, 1) + " Spritzen à 60 ml") +
+        (isLoeffel(rec) ? fact("", "Löffel", "Gabe") : fact("", spritzen + " × 60 ml", "Spritzen", "ca. " + fmt(volPer / 60, 1) + " Spritzen à 60 ml")) +
       "</div>" +
       '<div class="portion-line">Abfüllen je Portion' + (hasOil ? ' – danach das Öl in die Portion einrühren' : '') +
         (mult !== 1 ? ' · gesamt ca. ' + fmt((hasOil ? perGnoOil : totalG / mult) * mult, 0) + ' g = <strong>' + portionsTxt + ' × ' + fmt(perGnoOil, 0) + ' g</strong>' +
           (hasOil ? ' · Öl gesamt ' + oilRowsPer.map(it => escapeHtml(String(it.food).replace(/^MCT.*$/, "MCT").replace(/öl$/i, "")) + ' ' + fmt(num(it.grams) * mult, 0) + ' g').join(" + ") : '') : '') + '</div>' +
       // Hinweise: Sieb (Varoma), MCT-Menge, Garzeiten bei mehreren Portionen
-      [rec.varoma ? 'Vor dem Abfüllen durch ein feines Sieb streichen (sonst verstopft die Spritze).' : "",
+      [rec.varoma && !isLoeffel(rec) ? 'Vor dem Abfüllen durch ein feines Sieb streichen (sonst verstopft die Spritze).' : "",
        res.mct ? 'MCT <strong>' + fmt(res.mct.gMct, 1) + ' g</strong> je Portion (' + fmt(res.mct.energiePz, 0) + ' % der Energie) – klein beginnen, Verträglichkeit beobachten.' : "",
        (mult !== 1 && !rec.angeruehrt) ? 'Garzeiten gelten für <strong>eine</strong> Portion – länger garen, bis alles weich ist; im Kühlschrank lagern.' : ""]
         .filter(Boolean).map(t => '<div class="note ' + (res.mct && res.mct.energiePz > 50 && /MCT/.test(t) ? "warn" : "tip") + '">' + t + '</div>').join("") +
@@ -6480,7 +6493,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var n,r,i,a,
     if (fi >= 0) { fats = [{ food: base[fi].food, share: 100 }]; items = base.filter((_, i) => i !== fi); }
     else { fats = [{ food: "Butter", share: 100 }]; items = base; }
     if (!items.length) items = [{ food: "", grams: 30 }];
-    state.compose = { items: items.map(it => ({ food: it.food, grams: it.grams })), fats: fats, scale: true, fromRecipe: sr.name, editKey: sr.key };
+    state.compose = { items: items.map(it => ({ food: it.food, grams: it.grams })), fats: fats, scale: true, fromRecipe: sr.name, editKey: sr.key, loeffel: isLoeffel(sr) };
     save();
   }
 
@@ -6492,7 +6505,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var n,r,i,a,
     if (fi >= 0) { fats = [{ food: base[fi].food, share: 100 }]; items = base.filter((_, i) => i !== fi); }
     else { fats = [{ food: "Butter", share: 100 }]; items = base; }
     if (!items.length) items = [{ food: "", grams: 30 }];
-    state.compose = { items: items.map(it => ({ food: it.food, grams: it.grams })), fats: fats, scale: true, fromRecipe: rec.name };
+    state.compose = { items: items.map(it => ({ food: it.food, grams: it.grams })), fats: fats, scale: true, fromRecipe: rec.name, loeffel: isLoeffel(rec) };
     save();
   }
   function closeDetail() {
@@ -6742,8 +6755,8 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var n,r,i,a,
       const oilTxt = f.hasOil ? f.oils.map(o => escapeHtml(String(o.food).replace(/\s*C8\+C10/, "")) + " " + fmt(num(o.grams), 1) + " g").join(" + ") : "";
       rows.push({ t, html: '<div class="zp-row meal slot" role="button" tabindex="0" data-open="' + i + '" title="' + fmt(f.sum.kcal, 0) + ' kcal · Eiweiß ' + fmt(f.sum.eiweiss) + ' g' + (oilTxt ? ' · Öl: ' + oilTxt : '') + '">' + time +
         '<div class="zp-main"><div class="zp-head"><span class="zp-txt"><span class="zp-name">' + displayHtml(rec) + (note ? '<span class="name-suffix slot-note"> · ' + escapeHtml(note) + '</span>' : '') + '</span>' +
-          '<span class="zp-vol' + (big ? ' big' : '') + '" title="' + (big ? 'mehr als ' + fmt(d.maxMahlMl, 0) + ' ml auf einmal (25 ml/kg) – mehr Mahlzeiten oder mit dem Team abklären · ' : '') + 'langsam sondieren, etwa ' + SONDIER_ML_MIN + ' ml pro Minute">' +
-            (big ? '▲ ' : '') + fmt(m.vol, 0) + ' ml · <span class="ca">ca. </span>' + sondierMin(m.vol) + ' min<span class="zp-more"> · ' + fmt(f.sum.kcal, 0) + ' kcal · Eiweiß ' + fmt(f.sum.eiweiss) + ' g</span></span>' +
+          '<span class="zp-vol' + (big ? ' big' : '') + '" title="' + (big ? 'mehr als ' + fmt(d.maxMahlMl, 0) + ' ml auf einmal (25 ml/kg) – mehr Mahlzeiten oder mit dem Team abklären · ' : '') + (f.loeffel ? 'zum Löffeln – nicht sondieren' : 'langsam sondieren, etwa ' + SONDIER_ML_MIN + ' ml pro Minute') + '">' +
+            (big ? '▲ ' : '') + fmt(m.vol, 0) + ' ml · ' + (f.loeffel ? 'zum Löffeln' : '<span class="ca">ca. </span>' + sondierMin(m.vol) + ' min') + '<span class="zp-more"> · ' + fmt(f.sum.kcal, 0) + ' kcal · Eiweiß ' + fmt(f.sum.eiweiss) + ' g</span></span>' +
           warns.map(w => '<span class="zp-warn">▲ ' + w + '</span>').join("") + attns.map(w => '<span class="zp-warn attn">' + w + '</span>').join("") + '</span>' +
           link("tauschen", 'data-pick="' + i + '" title="Rezept tauschen oder Mahlzeit leeren"', "slot-act") + '</div>' +
         '<div class="zp-ing">' + ingRows(f) + '</div>' + (kp ? '<div class="zp-wk">' + kettleHtml(kp) + '</div>' : '') + '</div></div>' });
@@ -7185,7 +7198,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var n,r,i,a,
     const rows = [], groups = [];
     times.meals.forEach((t, i) => {
       const m = dm.meals[i], f = facts[i], note = slotNote(state.dayPlan[i], f);
-      const w = m.rec ? "<span class='n'>" + escapeHtml(displayText(m.rec) + (note ? " · " + note : "")) + "</span> <i class='d'>" + sondierMin(m.vol) + " min</i>"
+      const w = m.rec ? "<span class='n'>" + escapeHtml(displayText(m.rec) + (note ? " · " + note : "")) + "</span> <i class='d'>" + (f && f.loeffel ? "zum Löffeln" : sondierMin(m.vol) + " min") + "</i>"
         : "<span class='n'>" + (m.bad ? escapeHtml(displayText(m.bad)) : "Rezept offen") + "</span> <i class='d'>" + (m.bad ? "passt nicht – anderes Rezept wählen" : "noch kein Rezept gewählt") + "</i>";
       rows.push({ t, h: "<div class='r me'><span class='t'>" + fmtHM(t) + "</span><span class='w'>" + w + "</span><span class='m'>" + (m.est ? "ca. " : "") + fmt(m.vol, 0) + " ml</span></div>" });
       if (!f) return;
@@ -7381,7 +7394,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var n,r,i,a,
     if (o.meals) times.meals.forEach((t, i) => {
       const m = dm.meals[i];
       items.push({ at: fmtHM(t - o.lead), tag: "m" + (i + 1), title: "Mahlzeit " + (i + 1) + " · " + fmtHM(t),
-        body: (m.rec ? displayText(m.rec) + (slotNote(state.dayPlan[i], m.f) ? " · " + slotNote(state.dayPlan[i], m.f) : "") + " · ca. " : "Rezept noch offen · ca. ") + fmt(m.vol, 0) + " ml · " + sondierMin(m.vol) + " min" });
+        body: (m.rec ? displayText(m.rec) + (slotNote(state.dayPlan[i], m.f) ? " · " + slotNote(state.dayPlan[i], m.f) : "") + " · ca. " : "Rezept noch offen · ca. ") + fmt(m.vol, 0) + " ml · " + (m.f && m.f.loeffel ? "zum Löffeln" : sondierMin(m.vol) + " min") });
     });
     if (o.water && wp.per > 0) times.gifts.forEach((g, k) => {
       items.push({ at: fmtHM(g.t - o.lead), tag: "w" + (k + 1), title: "Wasser oder Tee · " + fmtHM(g.t), body: fmt(wp.per, 0) + " ml " + GIFT_DRINK + (g.kind === "abend" ? " vor dem Schlafen" : "") + " · " + wasserMin(wp.per) + " min" });
@@ -8033,7 +8046,8 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var n,r,i,a,
     const oilStepP = quick ? null : oilFeedStep(rec, items); if (oilStepP && steps.length) steps.push(escapeHtml(oilStepP));
     const prep = steps.length
       ? "<h2>" + (rec.varoma ? "Zubereitung mit Varoma (dämpfen)" : "Zubereitung") + "</h2><ol>" + steps.map(s => "<li>" + s + "</li>").join("") + "</ol>" +
-        (!rec.angeruehrt ? "<div class='box'>Vor dem Abfüllen durch ein feines Sieb streichen, damit nichts die Spritze verstopft." + (showMult ? " Garzeiten gelten für eine Portion – bei der größeren Menge länger garen, bis alles weich ist." : "") + " Im Kühlschrank lagern.</div>" : "")
+        (!rec.angeruehrt && isLoeffel(rec) ? "<div class='box'>Zum Löffeln – nicht sondieren. Im Kühlschrank lagern.</div>" : "") +
+        (!rec.angeruehrt && !isLoeffel(rec) ? "<div class='box'>Vor dem Abfüllen durch ein feines Sieb streichen, damit nichts die Spritze verstopft." + (showMult ? " Garzeiten gelten für eine Portion – bei der größeren Menge länger garen, bis alles weich ist." : "") + " Im Kühlschrank lagern.</div>" : "")
       : "";
     const pState = proteinState(sumPer.eiweiss, d.eiweissMahl);
     // Kennzeile: beginnt mit dem Verhältnis; die Fettbasis zeigen Name und Zutatenliste, die Herkunft steht am Ende
@@ -8557,6 +8571,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var n,r,i,a,
       '<div class="compose-rows" id="compose-fats"></div>' +
       '<button type="button" class="tlink add-link" id="compose-addfat">+ weiteres Fett</button>' +
       '<label class="checkrow"><input type="checkbox" id="compose-scale"' + (compose.scale ? " checked" : "") + '> Mengen automatisch auf eine Mahlzeit (ca. ' + fmt(d.kcalMahl, 0) + ' kcal) skalieren</label>' +
+      '<label class="checkrow"><input type="checkbox" id="compose-loeffel"' + (compose.loeffel ? " checked" : "") + '> Zum Löffeln – nicht sondieren (kein zusätzliches Wasser, keine Sondierdauer)</label>' +
       paneClose +
 
       /* ---------- 2 Mahlzeit (Ergebnis, Layout wie in der Detailansicht) ---------- */
@@ -8571,6 +8586,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var n,r,i,a,
     c.querySelector("#compose-add").addEventListener("click", () => { compose.items.push({ food: "", grams: 30 }); renderRows(); recompute(); });
     c.querySelector("#compose-addfat").addEventListener("click", () => { compose.fats.push({ food: "Butter", share: 50 }); renderFats(); recompute(); });
     c.querySelector("#compose-scale").addEventListener("change", e => { compose.scale = e.target.checked; recompute(); });
+    c.querySelector("#compose-loeffel").addEventListener("change", e => { compose.loeffel = e.target.checked; save(); });
     const nameInp = c.querySelector("#compose-name");
     nameInp.addEventListener("input", () => { compose.name = nameInp.value; save(); });
 
@@ -8669,10 +8685,10 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var n,r,i,a,
       const items = lastItems.map(it => ({ food: it.food, grams: it.grams }));
       // Bearbeitetes Rezept überschreiben – gibt es es nicht mehr (inzwischen gelöscht), als neues Rezept anlegen
       const sr = compose.editKey ? state.savedRecipes.find(s => s.key === compose.editKey) : null;
-      if (sr) { sr.name = nm; sr.items = items; }
+      if (sr) { sr.name = nm; sr.items = items; if (compose.loeffel) sr.gabe = "loeffel"; else delete sr.gabe; }
       else {
         const key = "custom:" + Date.now();
-        state.savedRecipes.unshift({ key, name: nm, icon: "📝", items });
+        state.savedRecipes.unshift(Object.assign({ key, name: nm, icon: "📝", items }, compose.loeffel ? { gabe: "loeffel" } : {}));
         compose.editKey = key; compose.fromRecipe = nm;
       }
       compose.name = nm;

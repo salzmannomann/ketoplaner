@@ -96,6 +96,7 @@
       '<div class="compose-rows" id="compose-fats"></div>' +
       '<button type="button" class="tlink add-link" id="compose-addfat">+ weiteres Fett</button>' +
       '<label class="checkrow"><input type="checkbox" id="compose-scale"' + (compose.scale ? " checked" : "") + '> Mengen automatisch auf eine Mahlzeit (ca. ' + fmt(d.kcalMahl, 0) + ' kcal) skalieren</label>' +
+      '<label class="checkrow"><input type="checkbox" id="compose-loeffel"' + (compose.loeffel ? " checked" : "") + '> Zum Löffeln – nicht sondieren (kein zusätzliches Wasser, keine Sondierdauer)</label>' +
       paneClose +
 
       /* ---------- 2 Mahlzeit (Ergebnis, Layout wie in der Detailansicht) ---------- */
@@ -110,6 +111,7 @@
     c.querySelector("#compose-add").addEventListener("click", () => { compose.items.push({ food: "", grams: 30 }); renderRows(); recompute(); });
     c.querySelector("#compose-addfat").addEventListener("click", () => { compose.fats.push({ food: "Butter", share: 50 }); renderFats(); recompute(); });
     c.querySelector("#compose-scale").addEventListener("change", e => { compose.scale = e.target.checked; recompute(); });
+    c.querySelector("#compose-loeffel").addEventListener("change", e => { compose.loeffel = e.target.checked; save(); });
     const nameInp = c.querySelector("#compose-name");
     nameInp.addEventListener("input", () => { compose.name = nameInp.value; save(); });
 
@@ -208,10 +210,10 @@
       const items = lastItems.map(it => ({ food: it.food, grams: it.grams }));
       // Bearbeitetes Rezept überschreiben – gibt es es nicht mehr (inzwischen gelöscht), als neues Rezept anlegen
       const sr = compose.editKey ? state.savedRecipes.find(s => s.key === compose.editKey) : null;
-      if (sr) { sr.name = nm; sr.items = items; }
+      if (sr) { sr.name = nm; sr.items = items; if (compose.loeffel) sr.gabe = "loeffel"; else delete sr.gabe; }
       else {
         const key = "custom:" + Date.now();
-        state.savedRecipes.unshift({ key, name: nm, icon: "📝", items });
+        state.savedRecipes.unshift(Object.assign({ key, name: nm, icon: "📝", items }, compose.loeffel ? { gabe: "loeffel" } : {}));
         compose.editKey = key; compose.fromRecipe = nm;
       }
       compose.name = nm;

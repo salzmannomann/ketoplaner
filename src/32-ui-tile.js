@@ -10,6 +10,7 @@
     const fav = isFav(rec);
     const tags = [];
     if (rec.quelle) tags.push("Diätologie");
+    if (isLoeffel(rec)) tags.push("zum Löffeln");
     // Fettbasis steht nicht mehr hier (der Name zeigt „mit KetoCal“, die Zutatenliste den Rest) – nur die Herkunft
     if (rec.custom) tags.push("eigenes Rezept");
     const tile = el("div", { class: "tile", tabindex: "0", role: "button", "data-key": recipeKey(rec) });

@@ -201,7 +201,9 @@ test("Liste: jedes Rezept ein Eintrag (mit oder ohne KetoCal), Name mit Zusatz s
   $(w, "hide-keto").checked = false; fire(w, $(w, "hide-keto"), "change");
   assert.equal(tileNames(w).length, all);
   clickChip(w, "Angerührt");
-  assert.deepEqual(tileNames(w).sort(), ["Compleat & KetoCal", "Compleat & KetoCal & Pre Apta", "HiPP Hühnchen & Gemüse & Öl", "HiPP Hühnchen & Öl", "HiPP Rind & Gemüse & Öl", "HiPP Rind & Öl", "KetoCal & Pre Apta", "Milchreis & Streichgenuss", "Milchreis & Öl"]);
+  assert.deepEqual(tileNames(w).sort(), ["Compleat & KetoCal", "Compleat & KetoCal & Pre Apta", "HiPP Hühnchen & Gemüse & Öl", "HiPP Hühnchen & Öl", "HiPP Rind & Gemüse & Öl", "HiPP Rind & Öl", "KetoCal & Pre Apta", "Milchreis & Öl"]);
+  clickChip(w, "Zum Löffeln");
+  assert.deepEqual(tileNames(w), ["Milchreis & Streichgenuss"]);
   clickChip(w, "Ei");
   assert.ok(tileNames(w).length >= 4 && tileNames(w).every(n => /^Ei /.test(n)));
   clickChip(w, "Geflügel");
@@ -730,7 +732,7 @@ test("Flüssigkeit: Tagesmenge über das Verhältnis Kalorien : Flüssigkeit, w�
   assert.equal([...c.querySelectorAll(".pane[data-pane=mahlzeit] .dstat .l")].find(l => /Volumen/.test(l.textContent)).textContent, "Volumen · 2,2 kcal/ml");
   assert.deepEqual(Object.keys(kitchenRows(c)), ["SPAR Natur*pur Bio-Milchreis", "Streichgenuss (Schärdinger)"]);
   assert.equal(portionWater(c), 0);
-  assert.match(c.querySelector(".pane[data-pane=mahlzeit] .fluid-line").textContent, /ohne Wasser zubereitet, der Rest der Tagesmenge kommt als Wassergaben/);
+  assert.match(c.querySelector(".pane[data-pane=mahlzeit] .fluid-line").textContent, /zum Löffeln, ohne Wasser zubereitet, der Rest der Tagesmenge kommt als Wassergaben/);
   fire(w, $(w, "detail-close"));
   assert.equal($(w, "set-brei-wasser").placeholder, "30");
   const bw = $(w, "set-brei-wasser"); bw.value = "45"; fire(w, bw, "input");
@@ -897,6 +899,48 @@ test("Overlays frieren den Hintergrund ein (body.modal-open) und geben ihn beim 
   assert.ok(body.classList.contains("modal-open"), "Editor hält die Sperre");
   fire(w, $(w, "compose-close"));
   assert.ok(!body.classList.contains("modal-open"));
+});
+
+test("Zum Löffeln: eigene Gruppe, kein Wasser dazu, Tagesplan ohne Sondierdauer, eigene Rezepte über das Häkchen im Editor", () => {
+  const w = boot({
+    settings: { mctShare: 0, mahlzeiten: 4, view: "rezepte" },
+    savedRecipes: [{ key: "cus:1", name: "Erdäpfelpüree", gabe: "loeffel", items: [{ food: "Kartoffel gekocht", grams: 40 }, { food: "Butter", grams: 10 }, { food: "Wasser", grams: 20 }] }],
+    dayPlan: [{ key: "std:Milchreis & Streichgenuss" }, { key: "std:Milchreis & Öl" }, { key: null }, { key: null }],
+  });
+  // Gruppe „Zum Löffeln“ mit dem Standard-Rezept und dem eigenen; Kachel trägt den Hinweis
+  clickChip(w, "Zum Löffeln");
+  assert.deepEqual(tileNames(w).sort(), ["Erdäpfelpüree", "Milchreis & Streichgenuss"]);
+  assert.ok(tiles(w).every(t => /zum Löffeln/.test(t.querySelector(".tile-badge").textContent)));
+  clickChip(w, "Alle");
+  assert.ok(!/zum Löffeln/.test(tiles(w).find(t => /^Milchreis & Öl/.test(t.querySelector(".tile-name").textContent)).querySelector(".tile-badge").textContent));
+  // Detail: Hinweis im Kopf, Blatt Kochen ohne Spritzen und Sieb
+  let c = openRecipe(w, "Milchreis & Streichgenuss");
+  assert.match(c.querySelector(".dh-tags").textContent, /zum Löffeln/);
+  const kochen = switchDetailTab(w, "zubereitung").querySelector(".pane[data-pane=zubereitung]");
+  assert.match(kochen.querySelector(".fill-tiles").textContent, /LöffelGabe/);
+  assert.ok(!/Spritzen|Sieb/.test(kochen.textContent));
+  fire(w, $(w, "detail-close"));
+  // Eigenes Löffel-Rezept: Wasser bleibt wie im Rezept (wird nicht auf 1,5 kcal/ml verdünnt)
+  c = openRecipe(w, "Erdäpfelpüree");
+  assert.match(c.querySelector(".pane[data-pane=mahlzeit] .fluid-line").textContent, /zum Löffeln, Wasser wie im Rezept, der Rest der Tagesmenge kommt als Wassergaben/);
+  const volL = numDe([...c.querySelectorAll(".pane[data-pane=mahlzeit] .dstat")].find(t => /Volumen/.test(t.textContent)).querySelector(".v").textContent.replace(/[^\d,.]/g, ""));
+  assert.ok(175 / volL > 1.6, "nicht verdünnt: " + volL + " ml");
+  // Editor: Häkchen ist gesetzt; abwählen und speichern macht daraus wieder ein Sondenrezept
+  fire(w, c.querySelector("#edit-btn"));
+  const cb = $(w, "compose-content").querySelector("#compose-loeffel");
+  assert.equal(cb.checked, true);
+  cb.checked = false; fire(w, cb, "change");
+  fire(w, $(w, "compose-content").querySelector("#compose-save"));
+  assert.equal(JSON.parse(w.localStorage.getItem("ketoplaner.v5")).savedRecipes[0].gabe, undefined);
+  cb.checked = true; fire(w, cb, "change");
+  fire(w, $(w, "compose-content").querySelector("#compose-save"));
+  assert.equal(JSON.parse(w.localStorage.getItem("ketoplaner.v5")).savedRecipes[0].gabe, "loeffel");
+  fire(w, $(w, "compose-close"));
+  // Tagesplan: Löffel-Mahlzeit ohne Sondierdauer, Sondenmahlzeit wie bisher
+  w.document.querySelector('.tabbar [data-view="heute"]').click();
+  const vols = [...w.document.querySelectorAll("#heute-content .zp-row.meal:not(.empty-slot) .zp-vol")].map(v => v.textContent);
+  assert.match(vols[0], /^\d+ ml · zum Löffeln/); assert.ok(!/min/.test(vols[0]));
+  assert.match(vols[1], /^\d+ ml · ca\. \d+ min/);
 });
 
 test("Kochen: Garzeiten-Hinweis nur bei gekochten Gerichten, nicht bei Angerührtem", () => {

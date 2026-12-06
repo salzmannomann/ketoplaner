@@ -184,9 +184,9 @@
     // behalten aber mindestens das Mindestwasser zum Pürieren (Küche), angerührte mindestens 10 ml. Gemüse ist selbst sehr
     // wasserreich, solche Breie bleiben dann etwas dünner. Gemerktes Wasser hat Vorrang.
     let densityAdjusted = false, waterTrimmed = false, waterAtMin = false;
-    // Rezepte mit „ohneWasser“ (z. B. Milchreis-Glas mit Streichgenuss) werden so gegeben, wie sie sind – kein Wasser dazu;
-    // die Flüssigkeit kommt dann über die Gaben zwischen den Mahlzeiten.
-    if (d.wasserModus === "zwischen" && d.maxDichte > 0 && !hasWaterOverride && !rec.ohneWasser) {
+    // Rezepte zum Löffeln (z. B. Milchreis-Glas mit Streichgenuss) werden so gegeben, wie sie sind – kein Wasser dazu,
+    // keines weg; die Flüssigkeit kommt dann über die Gaben zwischen den Mahlzeiten.
+    if (d.wasserModus === "zwischen" && d.maxDichte > 0 && !hasWaterOverride && !isLoeffel(rec)) {
       const isW3 = (it) => /wasser/i.test(it.food);
       const kcalM = sumMacros(res.items).kcal, vol = volumeMl(res.items);
       const stdW = res.items.filter(isW3).reduce((a, it) => a + num(it.grams), 0);
@@ -229,7 +229,7 @@
     const oils = items.filter(it => isOilN(it.food));
     const sum = sumMacros(items);
     return {
-      rec, res: mv.res, sum, ratio: ratioOf(sum), fluid: mv.fluid,
+      rec, res: mv.res, sum, ratio: ratioOf(sum), fluid: mv.fluid, loeffel: isLoeffel(rec),
       gNoOil: noOil.reduce((a, it) => a + num(it.grams), 0), mlNoOil: volumeMl(noOil),
       oils, hasOil: oils.length > 0,
       gMct: oils.filter(it => it.food === "MCT-Öl C8+C10").reduce((a, it) => a + num(it.grams), 0),
@@ -393,7 +393,7 @@
     const sibs = siblingVariants(rec).filter(v => computeAdjustedRecipe(v, d.kcalMahl, d.ratio).ok);
     // Kopf: Verhältnis-Pille, grau Diätologie · eigenes Rezept. Die Fettbasis steht nicht als Schild da – sie zeigt sich
     // am Namenszusatz „· mit KetoCal“ und in der Zutatenliste.
-    const headTags = [rec.quelle ? "Diätologie" : "", rec.custom ? "eigenes Rezept" : ""].filter(Boolean);
+    const headTags = [rec.quelle ? "Diätologie" : "", isLoeffel(rec) ? "zum Löffeln" : "", rec.custom ? "eigenes Rezept" : ""].filter(Boolean);
     let basisSeg = "";
     if (sibs.length) {
       // Link „Auch mit KetoCal“ / „Auch ohne KetoCal“ (ohne Butter/Rapsöl im Text)
@@ -517,7 +517,7 @@
     const ratioLine = '<div class="hint ratio-line">Fertig <strong>' + fmt(volPer, 0) + ' ml für ' + fmt(sumPer.kcal, 0) + ' kcal</strong> (Nahrung ' + fmt(foodPer, 0) + ' g + Wasser ' + fmt(waterPer, 0) + ' ml) – bei mehr Kalorien wächst alles im gleichen Verhältnis</div>';
     const fluidLine = ratioLine + (d.fluidDay > 0
       ? '<div class="hint fluid-line">Flüssigkeit ca. <strong>' + fmt(fluidPer, 0) + ' ml</strong> (Zutaten ' + fmt(foodFluidPer, 0) + ' + Wasser ' + fmt(waterPer, 0) + ')' +
-        (mv.densityAdjusted ? ' · Wasser so weit erhöht, dass die Mahlzeit ' + fmt(d.maxDichte, 1) + ' kcal/ml hat' : mv.waterAtMin ? ' · Wasser verringert, aber mindestens ' + fmt(breiWasserMin(d), 0) + ' ml zum Pürieren (Küche)' : mv.waterTrimmed ? ' · Wasser so weit verringert, dass die Mahlzeit ' + fmt(d.maxDichte, 1) + ' kcal/ml hat' : hasWaterOverride ? ' · eigene Wassermenge' : (rec.ohneWasser && !(waterPer > 0)) ? ' · ohne Wasser zubereitet' : ' · Wasser wie im Rezept') + ', der Rest der Tagesmenge kommt als Wassergaben' +
+        (mv.densityAdjusted ? ' · Wasser so weit erhöht, dass die Mahlzeit ' + fmt(d.maxDichte, 1) + ' kcal/ml hat' : mv.waterAtMin ? ' · Wasser verringert, aber mindestens ' + fmt(breiWasserMin(d), 0) + ' ml zum Pürieren (Küche)' : mv.waterTrimmed ? ' · Wasser so weit verringert, dass die Mahlzeit ' + fmt(d.maxDichte, 1) + ' kcal/ml hat' : hasWaterOverride ? ' · eigene Wassermenge' : isLoeffel(rec) ? ' · zum Löffeln, ' + (waterPer > 0 ? 'Wasser wie im Rezept' : 'ohne Wasser zubereitet') : ' · Wasser wie im Rezept') + ', der Rest der Tagesmenge kommt als Wassergaben' +
         (bigVol ? ' · <strong class="attn-txt">' + fmt(volPer, 0) + ' ml auf einmal, über ' + fmt(d.maxMahlMl, 0) + ' ml</strong>' : '') + '</div>'
       : "");
     const fluidDayNote = d.fluidDay > 0 ? zwischenText(d, fluidPer) : "";
@@ -634,13 +634,13 @@
       '<div class="detail-tiles facts three fill-tiles">' +
         fact("", '<span class="fill-big">' + fmt(perGnoOil, 0) + ' g</span>', "je Portion" + (hasOil ? " ohne Öl" : "")) +
         fact("", fmt(volPer, 0) + " ml", "Volumen" + (hasOil ? " mit Öl" : "")) +
-        fact("", spritzen + " × 60 ml", "Spritzen", "ca. " + fmt(volPer / 60, 1) + " Spritzen à 60 ml") +
+        (isLoeffel(rec) ? fact("", "Löffel", "Gabe") : fact("", spritzen + " × 60 ml", "Spritzen", "ca. " + fmt(volPer / 60, 1) + " Spritzen à 60 ml")) +
       "</div>" +
       '<div class="portion-line">Abfüllen je Portion' + (hasOil ? ' – danach das Öl in die Portion einrühren' : '') +
         (mult !== 1 ? ' · gesamt ca. ' + fmt((hasOil ? perGnoOil : totalG / mult) * mult, 0) + ' g = <strong>' + portionsTxt + ' × ' + fmt(perGnoOil, 0) + ' g</strong>' +
           (hasOil ? ' · Öl gesamt ' + oilRowsPer.map(it => escapeHtml(String(it.food).replace(/^MCT.*$/, "MCT").replace(/öl$/i, "")) + ' ' + fmt(num(it.grams) * mult, 0) + ' g').join(" + ") : '') : '') + '</div>' +
       // Hinweise: Sieb (Varoma), MCT-Menge, Garzeiten bei mehreren Portionen
-      [rec.varoma ? 'Vor dem Abfüllen durch ein feines Sieb streichen (sonst verstopft die Spritze).' : "",
+      [rec.varoma && !isLoeffel(rec) ? 'Vor dem Abfüllen durch ein feines Sieb streichen (sonst verstopft die Spritze).' : "",
        res.mct ? 'MCT <strong>' + fmt(res.mct.gMct, 1) + ' g</strong> je Portion (' + fmt(res.mct.energiePz, 0) + ' % der Energie) – klein beginnen, Verträglichkeit beobachten.' : "",
        (mult !== 1 && !rec.angeruehrt) ? 'Garzeiten gelten für <strong>eine</strong> Portion – länger garen, bis alles weich ist; im Kühlschrank lagern.' : ""]
         .filter(Boolean).map(t => '<div class="note ' + (res.mct && res.mct.energiePz > 50 && /MCT/.test(t) ? "warn" : "tip") + '">' + t + '</div>').join("") +
@@ -806,7 +806,7 @@
     if (fi >= 0) { fats = [{ food: base[fi].food, share: 100 }]; items = base.filter((_, i) => i !== fi); }
     else { fats = [{ food: "Butter", share: 100 }]; items = base; }
     if (!items.length) items = [{ food: "", grams: 30 }];
-    state.compose = { items: items.map(it => ({ food: it.food, grams: it.grams })), fats: fats, scale: true, fromRecipe: sr.name, editKey: sr.key };
+    state.compose = { items: items.map(it => ({ food: it.food, grams: it.grams })), fats: fats, scale: true, fromRecipe: sr.name, editKey: sr.key, loeffel: isLoeffel(sr) };
     save();
   }
 
@@ -818,7 +818,7 @@
     if (fi >= 0) { fats = [{ food: base[fi].food, share: 100 }]; items = base.filter((_, i) => i !== fi); }
     else { fats = [{ food: "Butter", share: 100 }]; items = base; }
     if (!items.length) items = [{ food: "", grams: 30 }];
-    state.compose = { items: items.map(it => ({ food: it.food, grams: it.grams })), fats: fats, scale: true, fromRecipe: rec.name };
+    state.compose = { items: items.map(it => ({ food: it.food, grams: it.grams })), fats: fats, scale: true, fromRecipe: rec.name, loeffel: isLoeffel(rec) };
     save();
   }
   function closeDetail() {

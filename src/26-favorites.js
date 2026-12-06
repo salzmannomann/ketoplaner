@@ -29,7 +29,13 @@
   }
   // Alle Rezepte: zuerst eigene, dann Standard; ketocal/Tags abgeleitet
   function allRecipes() {
-    const saved = state.savedRecipes.map(sr => ({
+    const saved = state.savedRecipes.map(sr => sr.gabe === "loeffel" ? ({
+      // Eigenes Rezept zum Löffeln: wird nicht verdünnt und nicht gesiebt
+      custom: true, key: sr.key, name: sr.name, icon: sr.icon || "📝", gabe: "loeffel",
+      ketocal: hasKetoCal(sr.items), items: sr.items,
+      thermomix: sr.thermomix || "Zutaten vorbereiten und fein pürieren oder zerdrücken; Butter, Obers oder Creme gleich mit einrühren.",
+      zubereitung: sr.zubereitung || "Eigenes Rezept zum Löffeln – Zutaten vorbereiten und pürieren oder zerdrücken; Butter, Obers oder Creme gleich mit einrühren.",
+    }) : ({
       custom: true, key: sr.key, name: sr.name, icon: sr.icon || "📝",
       ketocal: hasKetoCal(sr.items), items: sr.items,
       // Öl kommt nicht in den Mixer (eigener letzter Schritt „in jede Portion einrühren“); Butter/Obers schon.
