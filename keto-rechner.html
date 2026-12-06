@@ -7349,23 +7349,20 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var n,r,i,a,
   }
   // Verteilt `rest` ml auf die Gaben `idx` – ausgleichend: nach einer Mahlzeit mit viel Flüssigkeit ist die Gabe kleiner,
   // nach einer mit wenig größer, sodass Mahlzeit + Gabe danach über den Tag etwa gleich viel ergeben (die Summe bleibt).
-  // Die Gabe vor dem Schlafen bekommt dabei nie mehr als den Durchschnitt (nichts Zusätzliches vor dem Hinlegen);
-  // was dort wegfällt, verteilt sich auf die anderen. Gerundet auf 5 ml, mindestens 10 ml.
+  // Gleiche Mahlzeit → gleiche Gabe, auch vor dem Schlafen. Gerundet auf 5 ml, mindestens 10 ml.
   function giftSpread(d, rest, idx, times, dm) {
     const out = {}; idx.forEach(k => { out[k] = 0; });
     if (!(d.fluidDay > 0) || !(rest > 10) || !idx.length) return out;
     const fl = (k) => { const m = dm && dm.meals[times.gifts[k].after]; return m ? num(m.fluid) : 0; };
     const base = rest / idx.length, avg = idx.reduce((a, k) => a + fl(k), 0) / idx.length;
     const raw = {}; idx.forEach(k => { raw[k] = base + (avg - fl(k)); });
-    // Abendgabe begrenzen, Negatives auf 0 – der Unterschied geht jeweils gleichmäßig an die übrigen Gaben
+    // Negatives auf 0 – der Unterschied geht gleichmäßig an die übrigen Gaben
     const lock = {};
     for (let pass = 0; pass < idx.length; pass++) {
       let moved = 0, hit = false;
       idx.forEach(k => {
         if (lock[k]) return;
-        const cap = times.gifts[k].kind === "abend" && idx.length > 1 ? base : Infinity;
-        if (raw[k] > cap + 1e-9) { moved += raw[k] - cap; raw[k] = cap; lock[k] = true; hit = true; }
-        else if (raw[k] < 0) { moved += raw[k]; raw[k] = 0; lock[k] = true; hit = true; }
+        if (raw[k] < 0) { moved += raw[k]; raw[k] = 0; lock[k] = true; hit = true; }
       });
       const free = idx.filter(k => !lock[k]);
       if (!hit || !free.length) break;

@@ -917,20 +917,20 @@ test("Wassergaben: gleichen die Mahlzeiten aus; vergangene bleiben, der Rest ver
     fire(w, [...w.document.querySelectorAll("#picker-list .pick-row")].find(b => b.querySelector(".pick-name").textContent.startsWith(name)));
   };
   const setGift = (k, v) => { fire(w, rows()[k]); $(w, "gift-in").value = String(v); fire(w, $(w, "gift-ok")); };
-  // Morgens, ähnliche Mahlzeiten: gleichmäßig, nichts festgehalten
-  assert.deepEqual(gifts(), [135, 135, 135, 135]); assert.deepEqual(done(), [false, false, false, false]);
+  // Morgens, ähnliche Mahlzeiten: fast gleichmäßig, nichts festgehalten
+  assert.deepEqual(gifts(), [135, 135, 130, 135]); assert.deepEqual(done(), [false, false, false, false]);
   assert.equal(log(), undefined); assert.equal(note(), null);
-  assert.match($(w, "day-sums").querySelector(".dstat:nth-child(3)").title, /^Mahlzeiten \d+ ml \+ Wasser 4 × 135 ml$/);
-  // Ausgleich: nach einer Mahlzeit mit viel Flüssigkeit (Milchreis & Öl um 14:00) ist die Gabe kleiner; die Gabe vor dem
-  // Schlafen bekommt nie mehr als den Durchschnitt. Das ist die Vorgabe – kein Hinweis, nichts festgehalten.
+  assert.match($(w, "day-sums").querySelector(".dstat:nth-child(3)").title, /^Mahlzeiten \d+ ml \+ Wasser 535 ml$/);
+  // Ausgleich: nach einer Mahlzeit mit viel Flüssigkeit (Milchreis & Öl um 14:00) ist die Gabe kleiner; gleiche Mahlzeit,
+  // gleiche Gabe – auch vor dem Schlafen. Das ist die Vorgabe – kein Hinweis, nichts festgehalten.
   pick(2, "Milchreis & Öl");
-  assert.deepEqual(gifts(), [135, 135, 110, 125]); assert.equal(note(), null); assert.equal(log(), undefined);
-  assert.match($(w, "day-sums").querySelector(".dstat:nth-child(3)").title, /^Mahlzeiten \d+ ml \+ Wasser 505 ml$/);
+  assert.deepEqual(gifts(), [135, 135, 105, 135]); assert.equal(note(), null); assert.equal(log(), undefined);
+  assert.match($(w, "day-sums").querySelector(".dstat:nth-child(3)").title, /^Mahlzeiten \d+ ml \+ Wasser 510 ml$/);
   // … und nach einer mit wenig Flüssigkeit (gelöffelter Milchreis um 7:00) größer
   pick(0, "Milchreis & Streichgenuss");
   assert.deepEqual(gifts(), [165, 135, 105, 135]);
   pick(0, "Compleat & KetoCal");
-  assert.deepEqual(gifts(), [135, 135, 110, 125]);
+  assert.deepEqual(gifts(), [135, 135, 105, 135]);
   // Kopfzeile nennt den Durchschnitt mit „ca.“, weil die Gaben nicht alle gleich groß sind
   assert.match($(w, "rx-chip").getAttribute("aria-label"), /zwischen den Mahlzeiten: ca\. 4 × 125 ml/);
   // 13:00 (App wird zurückgeholt): die Gaben um 8:45 und 12:15 sind vorbei und werden festgehalten
@@ -941,24 +941,24 @@ test("Wassergaben: gleichen die Mahlzeiten aus; vergangene bleiben, der Rest ver
   // Eine vergangene Mahlzeit ändert sich nachträglich (10:30 war der gelöffelte Milchreis): die Gabe um 12:15 ist schon
   // gegeben und bleibt bei 135 ml (Vorgabe wären 165), nur die zwei offenen Gaben nehmen den Rest auf
   pick(1, "Milchreis & Streichgenuss");
-  assert.deepEqual(gifts(), [135, 135, 135, 135]);
+  assert.deepEqual(gifts(), [135, 135, 120, 150]);
   assert.match(note().textContent, /^Vergangene und eigene Mengen bleiben, der Rest ist auf die 2 offenen Gaben verteilt\. Neu aufteilen$/);
   // Eigene Menge für die Gabe um 15:45: Tipp auf die Zeile, 150 ml – die letzte Gabe bekommt den Rest
   fire(w, rows()[2]);
-  assert.equal($(w, "gift-in").value, "135");
+  assert.equal($(w, "gift-in").value, "120");
   $(w, "gift-in").value = "150"; fire(w, $(w, "gift-ok"));
   assert.deepEqual(gifts(), [135, 135, 150, 115]);
   assert.ok(rows()[2].classList.contains("own")); assert.deepEqual(log().own, [false, false, true, false]);
   // … und wieder zurück in die Verteilung: „zurücksetzen“ rechts in der Zeile (oder im Mengenfeld)
   assert.deepEqual(rows().map(r => r.querySelector(".slot-act").textContent), ["ändern", "ändern", "zurücksetzen", "ändern"]);
   fire(w, rows()[2].querySelector("[data-gift-reset]"));
-  assert.deepEqual(gifts(), [135, 135, 135, 135]);
+  assert.deepEqual(gifts(), [135, 135, 120, 150]);
   setGift(2, 150);
   fire(w, rows()[2]); fire(w, $(w, "gift-own-reset"));
-  assert.deepEqual(gifts(), [135, 135, 135, 135]);
+  assert.deepEqual(gifts(), [135, 135, 120, 150]);
   // Auch eine vergangene Gabe lässt sich berichtigen (es wurden nur 100 ml gegeben)
   setGift(0, 100);
-  assert.deepEqual(gifts(), [100, 135, 150, 150]);
+  assert.deepEqual(gifts(), [100, 135, 135, 165]);
   // Neu aufteilen: alles wieder nach der Vorgabe auf alle vier Gaben (ausgleichend)
   fire(w, $(w, "gift-reset"));
   assert.deepEqual(gifts(), [135, 165, 105, 135]); assert.equal(note(), null);

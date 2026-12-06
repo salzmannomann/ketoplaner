@@ -317,8 +317,8 @@ Mahlzeiten), ist die Menge markiert. **„tauschen“** öffnet die Rezeptauswah
 
 **Wassergaben im Tagesverlauf:** Die Restflüssigkeit wird **ausgleichend** auf die Gaben verteilt:
 nach einer Mahlzeit mit viel Flüssigkeit ist die Gabe kleiner, nach einer mit wenig größer, sodass
-Mahlzeit und Gabe danach über den Tag etwa gleich viel ergeben (bei gleichen Mahlzeiten sind die
-Gaben gleich groß; die Gabe vor dem Schlafen bekommt nie mehr als den Durchschnitt). Ist
+Mahlzeit und Gabe danach über den Tag etwa gleich viel ergeben (gleiche Mahlzeit, gleiche Gabe –
+auch vor dem Schlafen). Ist
 die Uhrzeit einer Gabe vorbei (15 Minuten), bleibt ihre Menge stehen (grau) – ändert sich der Plan
 später, verteilt sich nur der Rest auf die noch offenen Gaben. **„ändern“** rechts in der Zeile
 (oder ein Tipp auf die Gabe) setzt eine **eigene Menge** (auch nachträglich für eine vergangene);
