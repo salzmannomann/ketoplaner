@@ -4117,7 +4117,7 @@
       // ohne die Ziele zu wiederholen; darunter die Hinweise. Ab 1100 px steht rechts das Rezept einer Mahlzeit.
       box.innerHTML = '<div class="zeitplan dk">' +
         '<section class="dk-day"><header class="dk-head"><div class="dk-title"><span class="overline">Heute</span><h1>Tagesplan</h1></div>' + tools + '</header>' +
-          zeitplanSettings(times) + slots + '</section></div>';
+          zeitplanSettings(times) + slots + giftNoteHtml(gp) + '</section></div>';
       if (side) {
         const row = (label, v, warn, title) => '<div class="side-row' + (warn ? " " + (warn === true ? "warn" : warn) : "") + '" title="' + title + '"><span>' + label + '</span><b>' + v + '</b></div>';
         side.innerHTML = '<div class="side-rx-head"><span class="overline">Heute</span><span class="side-plan">' + tot.filled + ' von ' + d.mahl + ' geplant</span></div>' +
@@ -4130,7 +4130,7 @@
         side.hidden = state.settings.view !== "heute";
       }
     } else {
-      box.innerHTML = '<div class="zeitplan">' + sums + tools + zeitplanSettings(times) + slots +
+      box.innerHTML = '<div class="zeitplan">' + sums + tools + zeitplanSettings(times) + slots + giftNoteHtml(gp) +
         (notes ? '<div class="zp-hints">' + notes + '</div>' : "") + '</div>';
       if (side) side.hidden = true;
     }
@@ -4702,9 +4702,14 @@
       const delta = gp.total - d.fluidDay;
       if (delta > 15 && wp.rest >= -10) notes.push(hintLine("info", "Heute " + fmt(delta, 0) + " ml über dem Tagesziel" + (gp.open > 0 ? " – die offenen Gaben entfallen." : ".")));
       else if (delta < -15 && gp.open === 0) notes.push(hintLine("warn", "Heute fehlen " + fmt(-delta, 0) + " ml zum Tagesziel – keine Gabe mehr offen."));
-      if (gp.uneven) notes.push('<div class="hint info gift-note">Vergangene und eigene Mengen bleiben, der Rest ist auf ' + (gp.open === 1 ? "die offene Gabe" : "die " + gp.open + " offenen Gaben") + ' verteilt. <button type="button" class="tlink" id="gift-reset" title="Alles wieder gleichmäßig auf alle Gaben verteilen">Neu aufteilen</button></div>');
     }
     return notes.join("");
+  }
+  // Zeile direkt unter der Zeitleiste, sobald die Gaben ungleich sind: was gilt, und „Neu aufteilen“
+  function giftNoteHtml(gp) {
+    if (!(gp && gp.any && gp.uneven)) return "";
+    return '<div class="hint info gift-note">Vergangene und eigene Mengen bleiben, der Rest ist auf ' + (gp.open === 1 ? "die offene Gabe" : "die " + gp.open + " offenen Gaben") +
+      ' verteilt. <button type="button" class="tlink" id="gift-reset" title="Alles wieder gleichmäßig auf alle Gaben verteilen">Neu aufteilen</button></div>';
   }
   function zeitplanSettings(times) {
     const field = (id, label, val) => '<label class="zp-f"><span>' + label + '</span><input id="' + id + '" type="time" value="' + escapeHtml(String(val)) + '"></label>';
@@ -4727,9 +4732,12 @@
         ? '<span class="zp-vol zp-wmeta zp-gift-edit"><input type="text" inputmode="numeric" autocomplete="off" class="amt-edit zp-gift-in" id="gift-in" aria-label="Menge in ml" value="' + fmt(ml, 0) + '"> ml ' +
           '<button type="button" class="tlink" id="gift-ok">Übernehmen</button>' + (own ? '<button type="button" class="tlink" id="gift-own-reset">Zurücksetzen</button>' : '') + '<button type="button" class="tlink" id="gift-cancel">Abbrechen</button></span>'
         : '<span class="zp-vol zp-wmeta" title="' + (done ? "festgehalten" : "etwa " + WASSER_ML_MIN + " ml pro Minute") + ' – tippen, um die Menge zu ändern">' + fmt(ml, 0) + ' ml' +
-          (done ? '' : ' · <span class="ca">ca. </span>' + wasserMin(ml) + ' min') + (own ? ' · eigene Menge' : '') + sleep + '</span>';
+          (done ? '' : ' · <span class="ca">ca. </span>' + wasserMin(ml) + ' min') + sleep + '</span>';
       rows.push({ t: g.t, html: '<div class="zp-row water' + (done ? ' done' : '') + (own ? ' own' : '') + '"' + (giftEdit === k ? '' : ' role="button" tabindex="0"') + ' data-gift="' + k + '"><span class="zp-time">' + fmtHM(g.t) + '</span>' +
-        '<span class="zp-txt"><span class="zp-wname">' + GIFT_DRINK + (g.kind === "abend" ? '<span class="zp-sub"> vor dem Schlafen</span>' : '') + '</span>' + meta + '</span></div>' });
+        '<span class="zp-txt"><span class="zp-wname">' + GIFT_DRINK + (g.kind === "abend" ? '<span class="zp-sub"> vor dem Schlafen</span>' : '') + '</span>' + meta + '</span>' +
+        // rechts wie „tauschen“ bei den Mahlzeiten: „ändern“ bzw. bei eigener Menge „zurücksetzen“
+        (giftEdit === k ? '' : own ? '<button type="button" class="tlink slot-act" data-gift-reset="' + k + '" title="Eigene Menge verwerfen – die Gabe wird wieder mitverteilt">zurücksetzen</button>'
+          : '<span class="tlink slot-act gift-change" aria-hidden="true">ändern</span>') + '</div>' });
     });
     if (times.schlaf != null) rows.push({ t: times.schlaf, html: '<div class="zp-row sleep"><span class="zp-time">' + fmtHM(times.schlaf) + '</span><span class="zp-txt">Schlafen</span></div>' });
     return rows;
@@ -4749,6 +4757,7 @@
       r.addEventListener("click", open);
       r.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); open(); } });
     });
+    box.querySelectorAll("[data-gift-reset]").forEach(b => b.addEventListener("click", (e) => { e.stopPropagation(); giftEdit = null; giftSet(derived(), num(b.dataset.giftReset), null); redo(); }));
     const gi = box.querySelector("#gift-in");
     if (gi) {
       const k = giftEdit, done = () => { giftEdit = null; redo(); };

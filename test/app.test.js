@@ -793,7 +793,7 @@ test("Heute → Zeitplan: Uhrzeiten aus erster und letzter Mahlzeit, Wasser in d
   assert.ok(hc.firstElementChild.classList.contains("zeitplan"), "Zeitplan steht oben");
   const times = () => [...$(w, "heute-content").querySelectorAll(".zp-row .zp-time")].map(e => e.textContent);
   assert.deepEqual(times(), ["7:00", "8:45", "10:30", "12:15", "14:00", "15:45", "17:30", "18:45", "20:00"]);
-  assert.deepEqual([...hc.querySelectorAll(".zp-row")].slice(-2).map(r => r.textContent), ["18:45" + [...hc.querySelectorAll(".zp-row.water .zp-txt")].pop().textContent, "20:00Schlafen"]);
+  assert.deepEqual([...hc.querySelectorAll(".zp-row")].slice(-2).map(r => r.textContent), ["18:45" + [...hc.querySelectorAll(".zp-row.water .zp-txt")].pop().textContent + "ändern", "20:00Schlafen"]);
   assert.match(hc.querySelector(".zp-row.water:nth-last-child(2) .zp-txt").textContent, /^Wasser oder Tee \(ungesüßt\) vor dem Schlafen\d+ ml · ca\. 10 min · Schlafen 20:00$/, "Abendgabe vor dem Schlafen (Schlafen dort nur in der knappsten Stufe sichtbar), danach eigene Zeile Schlafen");
   assert.equal(hc.querySelector(".zp-row.water .zp-sleep").title, "Schlafen 20:00");
   assert.equal($(w, "zp-erste").value, "07:00"); assert.equal($(w, "zp-letzte").value, "17:30"); assert.equal($(w, "zp-schlaf").value, "20:00");
@@ -911,7 +911,7 @@ test("Wassergaben im Tagesverlauf: vergangene bleiben, der Rest verteilt sich au
   const gifts = () => rows().map(r => parseInt(r.querySelector(".zp-wmeta").textContent, 10));
   const done = () => rows().map(r => r.classList.contains("done"));
   const log = () => JSON.parse(w.localStorage.getItem("ketoplaner.v5")).settings.giftLog;
-  const note = () => w.document.querySelector(".zp-hints .gift-note");
+  const note = () => w.document.querySelector("#heute-content .gift-note");
   // Morgens: gleichmäßig, nichts festgehalten
   assert.deepEqual(gifts(), [135, 135, 135, 135]); assert.deepEqual(done(), [false, false, false, false]);
   assert.equal(log(), undefined); assert.equal(note(), null);
@@ -931,8 +931,12 @@ test("Wassergaben im Tagesverlauf: vergangene bleiben, der Rest verteilt sich au
   const inp = $(w, "gift-in"); assert.equal(inp.value, "120");
   inp.value = "150"; fire(w, $(w, "gift-ok"));
   assert.deepEqual(gifts(), [135, 135, 150, 90]);
-  assert.match(rows()[2].textContent, /eigene Menge/); assert.deepEqual(log().own, [false, false, true, false]);
-  // … und wieder zurück in die Verteilung
+  assert.ok(rows()[2].classList.contains("own")); assert.deepEqual(log().own, [false, false, true, false]);
+  // … und wieder zurück in die Verteilung: „zurücksetzen“ rechts in der Zeile (oder im Mengenfeld)
+  assert.deepEqual(rows().map(r => r.querySelector(".slot-act").textContent), ["ändern", "ändern", "zurücksetzen", "ändern"]);
+  fire(w, rows()[2].querySelector("[data-gift-reset]"));
+  assert.deepEqual(gifts(), [135, 135, 120, 120]);
+  fire(w, rows()[2]); $(w, "gift-in").value = "150"; fire(w, $(w, "gift-ok"));
   fire(w, rows()[2]); fire(w, $(w, "gift-own-reset"));
   assert.deepEqual(gifts(), [135, 135, 120, 120]);
   // Auch eine vergangene Gabe lässt sich berichtigen (es wurden nur 100 ml gegeben)

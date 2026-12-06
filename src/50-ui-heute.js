@@ -239,7 +239,7 @@
       // ohne die Ziele zu wiederholen; darunter die Hinweise. Ab 1100 px steht rechts das Rezept einer Mahlzeit.
       box.innerHTML = '<div class="zeitplan dk">' +
         '<section class="dk-day"><header class="dk-head"><div class="dk-title"><span class="overline">Heute</span><h1>Tagesplan</h1></div>' + tools + '</header>' +
-          zeitplanSettings(times) + slots + '</section></div>';
+          zeitplanSettings(times) + slots + giftNoteHtml(gp) + '</section></div>';
       if (side) {
         const row = (label, v, warn, title) => '<div class="side-row' + (warn ? " " + (warn === true ? "warn" : warn) : "") + '" title="' + title + '"><span>' + label + '</span><b>' + v + '</b></div>';
         side.innerHTML = '<div class="side-rx-head"><span class="overline">Heute</span><span class="side-plan">' + tot.filled + ' von ' + d.mahl + ' geplant</span></div>' +
@@ -252,7 +252,7 @@
         side.hidden = state.settings.view !== "heute";
       }
     } else {
-      box.innerHTML = '<div class="zeitplan">' + sums + tools + zeitplanSettings(times) + slots +
+      box.innerHTML = '<div class="zeitplan">' + sums + tools + zeitplanSettings(times) + slots + giftNoteHtml(gp) +
         (notes ? '<div class="zp-hints">' + notes + '</div>' : "") + '</div>';
       if (side) side.hidden = true;
     }
