@@ -22,8 +22,10 @@
       items.push({ at: fmtHM(t - o.lead), tag: "m" + (i + 1), title: "Mahlzeit " + (i + 1) + " · " + fmtHM(t),
         body: (m.rec ? displayText(m.rec) + (slotNote(state.dayPlan[i], m.f) ? " · " + slotNote(state.dayPlan[i], m.f) : "") + " · ca. " : "Rezept noch offen · ca. ") + fmt(m.vol, 0) + " ml · " + (m.f && m.f.loeffel ? "zum Löffeln" : sondierMin(m.vol) + " min") });
     });
-    if (o.water && wp.per > 0) times.gifts.forEach((g, k) => {
-      items.push({ at: fmtHM(g.t - o.lead), tag: "w" + (k + 1), title: "Wasser oder Tee · " + fmtHM(g.t), body: fmt(wp.per, 0) + " ml " + GIFT_DRINK + (g.kind === "abend" ? " vor dem Schlafen" : "") + " · " + wasserMin(wp.per) + " min" });
+    const gp = giftPlan(d, wp, times);
+    if (o.water) times.gifts.forEach((g, k) => {
+      const gml = gp.ml[k]; if (!(gml > 0)) return;
+      items.push({ at: fmtHM(g.t - o.lead), tag: "w" + (k + 1), title: "Wasser oder Tee · " + fmtHM(g.t), body: fmt(gml, 0) + " ml " + GIFT_DRINK + (g.kind === "abend" ? " vor dem Schlafen" : "") + " · " + wasserMin(gml) + " min" });
     });
     return items;
   }

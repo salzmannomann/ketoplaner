@@ -21,6 +21,7 @@ function boot(stored, pre) {
   window.confirm = () => true;
   window.alert = () => {};
   window.__asserts = [];
+  window.__planNowMin = 0; // Uhr der Wassergaben auf Mitternacht: keine Gabe gilt als vergangen (Tests stellen sie selbst)
   window.console.assert = (ok, msg) => { if (!ok) window.__asserts.push(msg); };
   // Feste 700 kcal/Tag als Ausgangspunkt (der App-Standard ist „leer = Vorschlag nach Gewicht“); kcal: "" testet den Vorschlag.
   stored = stored || {}; stored.settings = Object.assign({ kcal: 700 }, stored.settings || {});
@@ -899,6 +900,55 @@ test("Overlays frieren den Hintergrund ein (body.modal-open) und geben ihn beim 
   assert.ok(body.classList.contains("modal-open"), "Editor hält die Sperre");
   fire(w, $(w, "compose-close"));
   assert.ok(!body.classList.contains("modal-open"));
+});
+
+test("Wassergaben im Tagesverlauf: vergangene bleiben, der Rest verteilt sich auf die offenen; eigene Menge; Neu aufteilen", () => {
+  const w = boot({
+    settings: { kcal: 752, ratio: 1.5, mahlzeiten: 4, weight: 9.2, mctShare: 0, view: "heute" },
+    dayPlan: ["Compleat & KetoCal", "KetoCal & Pre Apta", "HiPP Hühnchen & Öl", "Compleat & KetoCal"].map(n => ({ key: "std:" + n })),
+  });
+  const rows = () => [...w.document.querySelectorAll("#heute-content .zp-row.water")];
+  const gifts = () => rows().map(r => parseInt(r.querySelector(".zp-wmeta").textContent, 10));
+  const done = () => rows().map(r => r.classList.contains("done"));
+  const log = () => JSON.parse(w.localStorage.getItem("ketoplaner.v5")).settings.giftLog;
+  const note = () => w.document.querySelector(".zp-hints .gift-note");
+  // Morgens: gleichmäßig, nichts festgehalten
+  assert.deepEqual(gifts(), [135, 135, 135, 135]); assert.deepEqual(done(), [false, false, false, false]);
+  assert.equal(log(), undefined); assert.equal(note(), null);
+  // 13:00 (App wird zurückgeholt): die Gaben um 8:45 und 12:15 sind vorbei und werden festgehalten
+  w.__planNowMin = 13 * 60; fire(w, w.document, "visibilitychange");
+  assert.deepEqual(done(), [true, true, false, false]);
+  assert.deepEqual(log().ml, [135, 135, null, null]);
+  assert.equal(note(), null, "noch gleichmäßig – kein Hinweis");
+  // Mahlzeit um 14:00 tauschen (bringt mehr Flüssigkeit): nur die zwei offenen Gaben ändern sich
+  fire(w, w.document.querySelector('#heute-content [data-pick="2"]'));
+  fire(w, [...w.document.querySelectorAll("#picker-list .pick-row")].find(b => /^Milchreis & Öl/.test(b.querySelector(".pick-name").textContent)));
+  assert.deepEqual(gifts(), [135, 135, 120, 120]);
+  assert.match(note().textContent, /^Vergangene und eigene Mengen bleiben, der Rest ist auf die 2 offenen Gaben verteilt\. Neu aufteilen$/);
+  assert.match($(w, "day-sums").textContent, /921 \/ 920 ml/);
+  // Eigene Menge für die Gabe um 15:45: Tipp auf die Zeile, 150 ml – die letzte Gabe bekommt den Rest
+  fire(w, rows()[2]);
+  const inp = $(w, "gift-in"); assert.equal(inp.value, "120");
+  inp.value = "150"; fire(w, $(w, "gift-ok"));
+  assert.deepEqual(gifts(), [135, 135, 150, 90]);
+  assert.match(rows()[2].textContent, /eigene Menge/); assert.deepEqual(log().own, [false, false, true, false]);
+  // … und wieder zurück in die Verteilung
+  fire(w, rows()[2]); fire(w, $(w, "gift-own-reset"));
+  assert.deepEqual(gifts(), [135, 135, 120, 120]);
+  // Auch eine vergangene Gabe lässt sich berichtigen (es wurden nur 100 ml gegeben)
+  fire(w, rows()[0]); $(w, "gift-in").value = "100"; fire(w, $(w, "gift-ok"));
+  assert.deepEqual(gifts(), [100, 135, 135, 135]);
+  // Neu aufteilen: alles wieder gleichmäßig auf alle vier Gaben
+  fire(w, $(w, "gift-reset"));
+  assert.deepEqual(gifts(), [125, 125, 125, 125]); assert.equal(note(), null);
+  assert.deepEqual(done(), [true, true, false, false]);
+  // Eigene Menge für die letzte Gabe: die andere offene bekommt den Rest
+  fire(w, rows()[3]); $(w, "gift-in").value = "80"; fire(w, $(w, "gift-ok"));
+  assert.deepEqual(gifts(), [125, 125, 180, 80]);
+  // Neuer Tag (anderes Datum im Merkzettel): alles wieder offen und gleichmäßig
+  const st = JSON.parse(w.localStorage.getItem("ketoplaner.v5")); st.settings.giftLog.day = "2000-01-01";
+  const w2 = boot(st);
+  assert.deepEqual([...w2.document.querySelectorAll("#heute-content .zp-row.water")].map(r => parseInt(r.querySelector(".zp-wmeta").textContent, 10)), [125, 125, 125, 125]);
 });
 
 test("Milchreis & Öl: behält sein Wasser (sonst zu dick zum Sondieren), wird nicht auf 1,5 kcal/ml verringert", () => {

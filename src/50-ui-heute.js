@@ -56,6 +56,8 @@
   // Die Uhr läuft weiter – einmal pro Minute und beim Zurückholen der App nachziehen.
   let planNextTimer = null;
   function markPlanNext() {
+    // Ist inzwischen die Uhrzeit einer Wassergabe vorbei, ihre Menge festhalten und die Zeile grau zeigen
+    if (giftEdit == null && giftLogFreeze(derived())) { renderHeute(); return; }
     const rows = [...document.querySelectorAll("#heute-content .zp-row.slot[data-open], #heute-content .zp-row.water")];
     let next = null;
     if (state.settings.view === "heute" && rows.length) {
@@ -135,7 +137,8 @@
     const box = document.getElementById("heute-content"); if (!box) return;
     const d = derived(); ensureDayPlan(d);
     renderHeader(d); // Kopf-Pille (Wassergaben) passt sich sofort an, z. B. nach Leeren oder neuem Rezept
-    const times = zeitTimes(d), dm = dayMeals(d), wp = waterPlan(d, dm.sum, times);
+    giftLogFreeze(d); // vergangene Wassergaben festhalten, bevor neu verteilt wird
+    const times = zeitTimes(d), dm = dayMeals(d), wp = waterPlan(d, dm.sum, times), gp = giftPlan(d, wp, times);
     const tot = { kcal: 0, eiweiss: 0, fett: 0, kh: 0, mct: 0, raps: 0, fluid: 0, filled: 0 };
     const facts = [];
     const rows = [];
@@ -176,7 +179,7 @@
           link("tauschen", 'data-pick="' + i + '" title="Rezept tauschen oder Mahlzeit leeren"', "slot-act") + '</div>' +
         '<div class="zp-ing">' + ingRows(f) + '</div>' + (kp ? '<div class="zp-wk">' + kettleHtml(kp) + '</div>' : '') + '</div></div>' });
     });
-    zeitplanExtraRows(times, wp).forEach(r => rows.push(r));
+    zeitplanExtraRows(times, wp, gp).forEach(r => rows.push(r));
     rows.sort((a, b) => a.t - b.t);
     const ratioDay = (tot.eiweiss + tot.kh) > 0 ? tot.fett / (tot.eiweiss + tot.kh) : null;
     const share = tot.filled / d.mahl; // Anteil geplanter Mahlzeiten → Warnungen an den anteiligen Zielen messen
@@ -196,13 +199,13 @@
     const stat = (cls, v, goal, title) => '<span class="dstat' + (cls ? " " + cls : "") + '"' + (title ? ' title="' + title + '"' : '') + '><b class="v">' + v + '</b> ' + goal + '</span>';
     const kcalTitle = "Ziel " + fmt(d.kcalMahl * Math.max(1, tot.filled), 0) + " kcal für " + tot.filled + " geplante Mahlzeit" + (tot.filled === 1 ? "" : "en") + " · mindestens " + fmt(kcalMinZiel, 0);
     const protTitle = pst === "high" ? "mehr als das Doppelte des Eiweiß-Ziels" : pst === "low" ? "unter dem Eiweiß-Ziel" : "Eiweiß";
-    const fluidLow = wp.total < d.fluidDay - 15;
-    const fluidTitle = "Mahlzeiten " + fmt(dm.sum, 0) + " ml" + (wp.per > 0 ? " + Wasser " + wp.n + " × " + fmt(wp.per, 0) + " ml" : "") + (est ? " · offene Mahlzeiten geschätzt" : "");
+    const fluidLow = gp.total < d.fluidDay - 15;
+    const fluidTitle = "Mahlzeiten " + fmt(dm.sum, 0) + " ml" + (gp.uneven ? (gp.sum > 0 ? " + Wasser " + fmt(gp.sum, 0) + " ml" : "") : (wp.per > 0 ? " + Wasser " + wp.n + " × " + fmt(wp.per, 0) + " ml" : "")) + (est ? " · offene Mahlzeiten geschätzt" : "");
     const ratioBad = tot.filled && ratioClass(ratioDay, d.ratio) !== "ok";
     const sums = '<div class="day-sum" id="day-sums">' +
       stat(kcalLow ? "warn" : "", fmt(tot.kcal, 0), "/ " + fmt(d.kcal, 0) + " kcal", kcalTitle) +
       stat(pst === "ok" ? "" : pst === "low" ? "attn" : "warn", fmt(tot.eiweiss) + " g", "/ " + fmt(d.eiweiss, 0) + " g", protTitle) +
-      (d.fluidDay > 0 ? stat(fluidLow ? "warn" : "", (est ? "ca. " : "") + fmt(wp.total, 0), "/ " + fmt(d.fluidDay, 0) + " ml", fluidTitle) : "") +
+      (d.fluidDay > 0 ? stat(fluidLow ? "warn" : "", (est ? "ca. " : "") + fmt(gp.total, 0), "/ " + fmt(d.fluidDay, 0) + " ml", fluidTitle) : "") +
       (ratioBad ? stat("warn", fmtRxA(ratioDay, 2), "", "Verhältnis des Tages · Ziel " + fmtRx(d.ratio)) : "") +
       "</div>";
     const hints = [];
@@ -227,7 +230,7 @@
       hints.push('<div class="hint ' + (rest < -0.5 || second ? "warn" : "info") + ' pack" title="Packung ' + x.pk.ml + ' ml, offen ' + x.pk.tage + ' Tage. Rest reicht für ' + restMeals + ' Mahlzeit' + (restMeals === 1 ? "" : "en") + '. ' + more + '">' +
         (rest < -0.5 || second ? "▲ " : "") + escapeHtml(shortName) + ' heute ' + fmt(x.ml, 0) + ' ml · ' + (rest < -0.5 ? 'fehlen ' + fmt(-rest, 0) + ' ml' : 'Rest ' + fmt(rest, 0) + ' ml') + (second ? ' · 2. Packung' : '') + '</div>');
     });
-    const notes = zeitplanNotes(d, times, dm, wp) + hints.join("");
+    const notes = zeitplanNotes(d, times, dm, wp, gp) + hints.join("");
     const slots = '<div class="zp-list day-slots">' + rows.map(r => r.html).join("") + '</div>';
     const side = document.getElementById("side-heute");
     if (isDesktop()) {
@@ -244,7 +247,7 @@
           row("Verhältnis", tot.filled ? fmtRxA(ratioDay, 2) : "—", ratioBad, "Verhältnis des Tages · Ziel " + fmtRx(d.ratio)) +
           row("Kalorien", fmt(tot.kcal, 0) + " kcal", kcalLow, kcalTitle) +
           row("Eiweiß", fmt(tot.eiweiss) + " g", pst === "ok" ? "" : pst === "low" ? "attn" : "warn", protTitle) +
-          (d.fluidDay > 0 ? row("Flüssigkeit", (est ? "ca. " : "") + fmt(wp.total, 0) + " ml", fluidLow, fluidTitle) : "") + '</div>' +
+          (d.fluidDay > 0 ? row("Flüssigkeit", (est ? "ca. " : "") + fmt(gp.total, 0) + " ml", fluidLow, fluidTitle) : "") + '</div>' +
           (notes ? '<div class="zp-hints">' + notes + '</div>' : "");
         side.hidden = state.settings.view !== "heute";
       }
@@ -609,7 +612,7 @@
   // Menge – je eine Zeile), darunter jedes Rezept nur einmal mit seinen Zutaten je Portion zum Abwiegen (zwei Spalten,
   // Gramm fett) und den Uhrzeiten, zu denen es gegeben wird. Die Schrift passt sich an (fitKitchenCard).
   function printDayPlan(d, facts) {
-    const times = zeitTimes(d), dm = dayMeals(d), wp = waterPlan(d, dm.sum, times);
+    const times = zeitTimes(d), dm = dayMeals(d), wp = waterPlan(d, dm.sum, times), gp = giftPlan(d, wp, times);
     const rows = [], groups = [];
     times.meals.forEach((t, i) => {
       const m = dm.meals[i], f = facts[i], note = slotNote(state.dayPlan[i], f);
@@ -625,7 +628,7 @@
       if (note) dn.suffix = (dn.suffix ? dn.suffix + " · " : "") + note;
       if (g) g.times.push(t); else groups.push({ sig, dn, items, times: [t], rec: f.rec, kettle: f.rec.angeruehrt ? kettlePlan(items) : null });
     });
-    if (wp.per > 0) times.gifts.forEach(g => rows.push({ t: g.t, h: "<div class='r wa'><span class='t'>" + fmtHM(g.t) + "</span><span class='w'><span class='n'>" + GIFT_DRINK + "</span> <i class='d'>" + (g.kind === "abend" ? "vor dem Schlafen · " : "") + wasserMin(wp.per) + " min</i></span><span class='m'>" + fmt(wp.per, 0) + " ml</span></div>" }));
+    times.gifts.forEach((g, k) => { const gml = gp.ml[k]; if (gml > 0) rows.push({ t: g.t, h: "<div class='r wa'><span class='t'>" + fmtHM(g.t) + "</span><span class='w'><span class='n'>" + GIFT_DRINK + "</span> <i class='d'>" + (g.kind === "abend" ? "vor dem Schlafen · " : "") + wasserMin(gml) + " min</i></span><span class='m'>" + fmt(gml, 0) + " ml</span></div>" }); });
     if (times.schlaf != null) rows.push({ t: times.schlaf, h: "<div class='r sl'><span class='t'>" + fmtHM(times.schlaf) + "</span><span class='w'><span class='n'>Schlafen</span></span><span class='m'></span></div>" });
     rows.sort((a, b) => a.t - b.t);
     // Rezeptname groß, Zusatz „· mit KetoCal“ klein und grau daneben (.rt hält beides links zusammen)

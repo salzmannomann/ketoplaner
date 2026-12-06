@@ -315,6 +315,13 @@ body.slot-dragging, body.slot-dragging * { cursor: grabbing !important; }
 /* Wasser blau, Schlafen grau – beide gepunktet getrennt */
 .zp-row.water, .zp-row.sleep { padding: 6px 0; border-top: 1px dotted var(--dot); font-size: var(--t-s); }
 .zp-row.water { color: var(--blue); }
+.zp-row.water[role=button] { cursor: pointer; }
+.zp-row.water.done { color: var(--grey); } /* Uhrzeit vorbei: Menge festgehalten */
+.zp-gift-edit { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; color: var(--ink); }
+.zp-gift-edit .zp-gift-in { width: 64px; text-align: right; font-size: var(--t-m); }
+.zp-gift-edit .tlink { min-height: 32px; font-size: var(--t-s); }
+.gift-note { line-height: 1.5; }
+.gift-note .tlink { display: inline; min-width: 0; min-height: 0; padding: 0; font-size: inherit; }
 .zp-row.water .zp-sub { color: var(--grey); }
 .zp-row.water .zp-wname, .zp-row.water .zp-wmeta { display: block; }
 .zp-row.water .zp-wmeta { margin-top: 1px; }
@@ -6643,6 +6650,8 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var n,r,i,a,
   // Die Uhr läuft weiter – einmal pro Minute und beim Zurückholen der App nachziehen.
   let planNextTimer = null;
   function markPlanNext() {
+    // Ist inzwischen die Uhrzeit einer Wassergabe vorbei, ihre Menge festhalten und die Zeile grau zeigen
+    if (giftEdit == null && giftLogFreeze(derived())) { renderHeute(); return; }
     const rows = [...document.querySelectorAll("#heute-content .zp-row.slot[data-open], #heute-content .zp-row.water")];
     let next = null;
     if (state.settings.view === "heute" && rows.length) {
@@ -6722,7 +6731,8 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var n,r,i,a,
     const box = document.getElementById("heute-content"); if (!box) return;
     const d = derived(); ensureDayPlan(d);
     renderHeader(d); // Kopf-Pille (Wassergaben) passt sich sofort an, z. B. nach Leeren oder neuem Rezept
-    const times = zeitTimes(d), dm = dayMeals(d), wp = waterPlan(d, dm.sum, times);
+    giftLogFreeze(d); // vergangene Wassergaben festhalten, bevor neu verteilt wird
+    const times = zeitTimes(d), dm = dayMeals(d), wp = waterPlan(d, dm.sum, times), gp = giftPlan(d, wp, times);
     const tot = { kcal: 0, eiweiss: 0, fett: 0, kh: 0, mct: 0, raps: 0, fluid: 0, filled: 0 };
     const facts = [];
     const rows = [];
@@ -6763,7 +6773,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var n,r,i,a,
           link("tauschen", 'data-pick="' + i + '" title="Rezept tauschen oder Mahlzeit leeren"', "slot-act") + '</div>' +
         '<div class="zp-ing">' + ingRows(f) + '</div>' + (kp ? '<div class="zp-wk">' + kettleHtml(kp) + '</div>' : '') + '</div></div>' });
     });
-    zeitplanExtraRows(times, wp).forEach(r => rows.push(r));
+    zeitplanExtraRows(times, wp, gp).forEach(r => rows.push(r));
     rows.sort((a, b) => a.t - b.t);
     const ratioDay = (tot.eiweiss + tot.kh) > 0 ? tot.fett / (tot.eiweiss + tot.kh) : null;
     const share = tot.filled / d.mahl; // Anteil geplanter Mahlzeiten → Warnungen an den anteiligen Zielen messen
@@ -6783,13 +6793,13 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var n,r,i,a,
     const stat = (cls, v, goal, title) => '<span class="dstat' + (cls ? " " + cls : "") + '"' + (title ? ' title="' + title + '"' : '') + '><b class="v">' + v + '</b> ' + goal + '</span>';
     const kcalTitle = "Ziel " + fmt(d.kcalMahl * Math.max(1, tot.filled), 0) + " kcal für " + tot.filled + " geplante Mahlzeit" + (tot.filled === 1 ? "" : "en") + " · mindestens " + fmt(kcalMinZiel, 0);
     const protTitle = pst === "high" ? "mehr als das Doppelte des Eiweiß-Ziels" : pst === "low" ? "unter dem Eiweiß-Ziel" : "Eiweiß";
-    const fluidLow = wp.total < d.fluidDay - 15;
-    const fluidTitle = "Mahlzeiten " + fmt(dm.sum, 0) + " ml" + (wp.per > 0 ? " + Wasser " + wp.n + " × " + fmt(wp.per, 0) + " ml" : "") + (est ? " · offene Mahlzeiten geschätzt" : "");
+    const fluidLow = gp.total < d.fluidDay - 15;
+    const fluidTitle = "Mahlzeiten " + fmt(dm.sum, 0) + " ml" + (gp.uneven ? (gp.sum > 0 ? " + Wasser " + fmt(gp.sum, 0) + " ml" : "") : (wp.per > 0 ? " + Wasser " + wp.n + " × " + fmt(wp.per, 0) + " ml" : "")) + (est ? " · offene Mahlzeiten geschätzt" : "");
     const ratioBad = tot.filled && ratioClass(ratioDay, d.ratio) !== "ok";
     const sums = '<div class="day-sum" id="day-sums">' +
       stat(kcalLow ? "warn" : "", fmt(tot.kcal, 0), "/ " + fmt(d.kcal, 0) + " kcal", kcalTitle) +
       stat(pst === "ok" ? "" : pst === "low" ? "attn" : "warn", fmt(tot.eiweiss) + " g", "/ " + fmt(d.eiweiss, 0) + " g", protTitle) +
-      (d.fluidDay > 0 ? stat(fluidLow ? "warn" : "", (est ? "ca. " : "") + fmt(wp.total, 0), "/ " + fmt(d.fluidDay, 0) + " ml", fluidTitle) : "") +
+      (d.fluidDay > 0 ? stat(fluidLow ? "warn" : "", (est ? "ca. " : "") + fmt(gp.total, 0), "/ " + fmt(d.fluidDay, 0) + " ml", fluidTitle) : "") +
       (ratioBad ? stat("warn", fmtRxA(ratioDay, 2), "", "Verhältnis des Tages · Ziel " + fmtRx(d.ratio)) : "") +
       "</div>";
     const hints = [];
@@ -6814,7 +6824,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var n,r,i,a,
       hints.push('<div class="hint ' + (rest < -0.5 || second ? "warn" : "info") + ' pack" title="Packung ' + x.pk.ml + ' ml, offen ' + x.pk.tage + ' Tage. Rest reicht für ' + restMeals + ' Mahlzeit' + (restMeals === 1 ? "" : "en") + '. ' + more + '">' +
         (rest < -0.5 || second ? "▲ " : "") + escapeHtml(shortName) + ' heute ' + fmt(x.ml, 0) + ' ml · ' + (rest < -0.5 ? 'fehlen ' + fmt(-rest, 0) + ' ml' : 'Rest ' + fmt(rest, 0) + ' ml') + (second ? ' · 2. Packung' : '') + '</div>');
     });
-    const notes = zeitplanNotes(d, times, dm, wp) + hints.join("");
+    const notes = zeitplanNotes(d, times, dm, wp, gp) + hints.join("");
     const slots = '<div class="zp-list day-slots">' + rows.map(r => r.html).join("") + '</div>';
     const side = document.getElementById("side-heute");
     if (isDesktop()) {
@@ -6831,7 +6841,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var n,r,i,a,
           row("Verhältnis", tot.filled ? fmtRxA(ratioDay, 2) : "—", ratioBad, "Verhältnis des Tages · Ziel " + fmtRx(d.ratio)) +
           row("Kalorien", fmt(tot.kcal, 0) + " kcal", kcalLow, kcalTitle) +
           row("Eiweiß", fmt(tot.eiweiss) + " g", pst === "ok" ? "" : pst === "low" ? "attn" : "warn", protTitle) +
-          (d.fluidDay > 0 ? row("Flüssigkeit", (est ? "ca. " : "") + fmt(wp.total, 0) + " ml", fluidLow, fluidTitle) : "") + '</div>' +
+          (d.fluidDay > 0 ? row("Flüssigkeit", (est ? "ca. " : "") + fmt(gp.total, 0) + " ml", fluidLow, fluidTitle) : "") + '</div>' +
           (notes ? '<div class="zp-hints">' + notes + '</div>' : "");
         side.hidden = state.settings.view !== "heute";
       }
@@ -7196,7 +7206,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var n,r,i,a,
   // Menge – je eine Zeile), darunter jedes Rezept nur einmal mit seinen Zutaten je Portion zum Abwiegen (zwei Spalten,
   // Gramm fett) und den Uhrzeiten, zu denen es gegeben wird. Die Schrift passt sich an (fitKitchenCard).
   function printDayPlan(d, facts) {
-    const times = zeitTimes(d), dm = dayMeals(d), wp = waterPlan(d, dm.sum, times);
+    const times = zeitTimes(d), dm = dayMeals(d), wp = waterPlan(d, dm.sum, times), gp = giftPlan(d, wp, times);
     const rows = [], groups = [];
     times.meals.forEach((t, i) => {
       const m = dm.meals[i], f = facts[i], note = slotNote(state.dayPlan[i], f);
@@ -7212,7 +7222,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var n,r,i,a,
       if (note) dn.suffix = (dn.suffix ? dn.suffix + " · " : "") + note;
       if (g) g.times.push(t); else groups.push({ sig, dn, items, times: [t], rec: f.rec, kettle: f.rec.angeruehrt ? kettlePlan(items) : null });
     });
-    if (wp.per > 0) times.gifts.forEach(g => rows.push({ t: g.t, h: "<div class='r wa'><span class='t'>" + fmtHM(g.t) + "</span><span class='w'><span class='n'>" + GIFT_DRINK + "</span> <i class='d'>" + (g.kind === "abend" ? "vor dem Schlafen · " : "") + wasserMin(wp.per) + " min</i></span><span class='m'>" + fmt(wp.per, 0) + " ml</span></div>" }));
+    times.gifts.forEach((g, k) => { const gml = gp.ml[k]; if (gml > 0) rows.push({ t: g.t, h: "<div class='r wa'><span class='t'>" + fmtHM(g.t) + "</span><span class='w'><span class='n'>" + GIFT_DRINK + "</span> <i class='d'>" + (g.kind === "abend" ? "vor dem Schlafen · " : "") + wasserMin(gml) + " min</i></span><span class='m'>" + fmt(gml, 0) + " ml</span></div>" }); });
     if (times.schlaf != null) rows.push({ t: times.schlaf, h: "<div class='r sl'><span class='t'>" + fmtHM(times.schlaf) + "</span><span class='w'><span class='n'>Schlafen</span></span><span class='m'></span></div>" });
     rows.sort((a, b) => a.t - b.t);
     // Rezeptname groß, Zusatz „· mit KetoCal“ klein und grau daneben (.rt hält beides links zusammen)
@@ -7295,6 +7305,66 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var n,r,i,a,
     return { rest, per, n: per > 0 ? nG : 0, total: mealFluidSum + per * (per > 0 ? nG : 0),
       over: d.maxMahlMl > 0 && per > d.maxMahlMl };
   }
+  /* ---------- Wassergaben im Tagesverlauf ----------
+     Die Restflüssigkeit wird gleichmäßig auf die Gaben verteilt (waterPlan). Im Lauf des Tages gilt aber:
+     · Ist die Uhrzeit einer Gabe vorbei (15 Minuten, wie die Hinterlegung „als Nächstes“), wird ihre Menge festgehalten –
+       ein später geänderter Plan verteilt nur noch den Rest auf die offenen Gaben.
+     · Jede Gabe kann eine eigene Menge bekommen (Tipp auf die Zeile); auch dann passt sich der Rest an.
+     · „Neu aufteilen“ verwirft alles Festgehaltene und verteilt wieder gleichmäßig auf alle Gaben.
+     Gemerkt in settings.giftLog = { day, sig, ml: [ml|null …], own: [bool …] } – gilt nur für den heutigen Tag und die
+     heutigen Uhrzeiten (sig) und wird als Einstellung zwischen den Geräten abgeglichen. */
+  const GIFT_DONE_MIN = 15;
+  // Uhrzeit in Minuten seit Mitternacht (window.__planNowMin stellt die Uhr für Tests)
+  function planNowMin() { const o = window.__planNowMin; if (typeof o === "number") return o; const n = new Date(); return n.getHours() * 60 + n.getMinutes(); }
+  function planToday() { const t = new Date(); return t.getFullYear() + "-" + String(t.getMonth() + 1).padStart(2, "0") + "-" + String(t.getDate()).padStart(2, "0"); }
+  const giftSig = (times) => times.gifts.map(g => g.t).join(",");
+  function giftLog(times) {
+    const g = state.settings.giftLog, ok = isObj(g) && g.day === planToday() && g.sig === giftSig(times) && Array.isArray(g.ml);
+    const ml = [], own = [];
+    times.gifts.forEach((_, k) => {
+      const v = ok ? g.ml[k] : null, good = typeof v === "number" && isFinite(v) && v >= 0 && v <= 2000;
+      ml.push(good ? v : null); own.push(!!(good && Array.isArray(g.own) && g.own[k]));
+    });
+    return { ml, own };
+  }
+  function giftLogSave(times, ml, own) {
+    if (!ml.some(v => v != null)) delete state.settings.giftLog;
+    else state.settings.giftLog = { day: planToday(), sig: giftSig(times), ml, own: own.map(Boolean) };
+  }
+  // Mengen aller Gaben des Tages: festgehaltene und eigene bleiben, der Rest verteilt sich auf die offenen.
+  function giftPlan(d, wp, times) {
+    const log = giftLog(times), fixed = log.ml.map(v => v != null), any = fixed.some(Boolean);
+    const fixedSum = log.ml.reduce((a, v) => a + (v || 0), 0), open = fixed.filter(x => !x).length;
+    const restOpen = wp.rest - fixedSum;
+    // Weicht nichts Festgehaltenes von der gleichmäßigen Menge ab, bleibt es bei ihr (kein Springen durch die 5-ml-Rundung)
+    const even = log.ml.every(v => v == null || Math.abs(v - wp.per) < 0.5);
+    const perOpen = even ? wp.per : ((d.fluidDay > 0 && restOpen > 10 && open > 0) ? Math.max(10, Math.round(restOpen / open / 5) * 5) : 0);
+    const ml = log.ml.map(v => v != null ? v : perOpen), sum = ml.reduce((a, v) => a + v, 0);
+    const now = planNowMin(), past = times.gifts.map(g => g.t + GIFT_DONE_MIN <= now);
+    return { ml, fixed, own: log.own, past, perOpen, open, sum, any, total: (wp.total - wp.per * wp.n) + sum,
+      uneven: any && ml.some(v => Math.abs(v - wp.per) > 0.5),
+      max: ml.reduce((a, v) => Math.max(a, v), 0), over: d.maxMahlMl > 0 && ml.some(v => v > d.maxMahlMl) };
+  }
+  function giftPlanNow(d) { const times = zeitTimes(d), dm = dayMeals(d), wp = waterPlan(d, dm.sum, times); return { times, dm, wp, gp: giftPlan(d, wp, times) }; }
+  // Vergangene Gaben festhalten; true, wenn dabei etwas neu festgehalten wurde.
+  function giftLogFreeze(d) {
+    if (!(d.fluidDay > 0)) return false;
+    const x = giftPlanNow(d), gp = x.gp, ml = gp.fixed.map((f, k) => f ? gp.ml[k] : null);
+    let ch = false;
+    x.times.gifts.forEach((g, k) => { if (!gp.fixed[k] && gp.past[k]) { ml[k] = gp.ml[k]; ch = true; } });
+    if (ch) { giftLogSave(x.times, ml, gp.own); save(); }
+    return ch;
+  }
+  // Eigene Menge einer Gabe setzen (v = ml) oder zurück in die Verteilung geben (v = null).
+  function giftSet(d, k, v) {
+    const x = giftPlanNow(d), gp = x.gp, ml = gp.fixed.map((f, i) => f ? gp.ml[i] : null), own = gp.own.slice();
+    if (!(k >= 0 && k < ml.length)) return;
+    if (v == null) { ml[k] = null; own[k] = false; } else { ml[k] = Math.max(0, Math.min(2000, Math.round(v))); own[k] = true; }
+    giftLogSave(x.times, ml, own); save();
+  }
+  function giftReset() { delete state.settings.giftLog; save(); }
+  let giftEdit = null; // Index der Gabe, deren Menge gerade bearbeitet wird
+
   // Durchschnittliche Flüssigkeit einer Mahlzeit über alle Rezepte – Schätzung für noch offene Plätze im Tagesplan.
   let avgFluidMemo = { key: null, v: 0, vol: 0 };
   function avgMealFluid(d) {
@@ -7334,15 +7404,22 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var n,r,i,a,
   // Uhrzeiten-Felder sind eingeklappt („Uhrzeiten“ in der Werkzeugzeile klappt sie auf); bei ungültigen Zeiten immer offen.
   let zpEdit = false;
   // Hinweise zum Zeitplan (Abstand, Schlafen, Wassermenge) – je eine Zeile „▲ …“ unter der Zeitleiste.
-  function zeitplanNotes(d, times, dm, wp) {
+  function zeitplanNotes(d, times, dm, wp, gp) {
     const notes = [];
     const lastMeal = times.meals[times.meals.length - 1];
     if (times.schlafBad) notes.push(hintLine("warn", "Schlafen liegt vor der letzten Mahlzeit – bitte die Uhrzeiten prüfen."));
     if (times.bad) notes.push(hintLine("warn", "Die letzte Mahlzeit muss nach der ersten liegen – bitte die Uhrzeiten prüfen."));
     if (times.interval != null && times.interval < 180) notes.push(hintLine("warn", "Nur " + fmtDauer(times.interval) + " Abstand – Keto-Kost braucht oft 3–4 h.", "Steht beim Öffnen noch Nahrung an, 30–60 Minuten warten."));
     if (times.schlaf != null && times.schlaf - lastMeal < 120) notes.push(hintLine("warn", "Letzte Mahlzeit nur " + fmtDauer(times.schlaf - lastMeal) + " vor dem Schlafen – 2 h einplanen.", "Sonst droht Rückfluss im Liegen."));
-    if (wp.over) notes.push(hintLine("warn", fmt(wp.per, 0) + " ml je Wassergabe – über " + fmt(d.maxMahlMl, 0) + " ml auf einmal. Schlafenszeit eintragen oder Wasser auf mehr Gaben verteilen."));
+    if (gp ? gp.over : wp.over) notes.push(hintLine("warn", fmt(gp ? gp.max : wp.per, 0) + " ml je Wassergabe – über " + fmt(d.maxMahlMl, 0) + " ml auf einmal. Schlafenszeit eintragen oder Wasser auf mehr Gaben verteilen."));
     if (d.fluidDay > 0 && wp.rest < -10) notes.push(hintLine("info", "Die Mahlzeiten liefern schon " + fmt(-wp.rest, 0) + " ml mehr als das Tagesziel – keine Wassergaben nötig."));
+    // Gaben heute ungleich (vergangene festgehalten oder eigene Menge): sagen, was gilt, und das Zurück anbieten
+    if (gp && gp.any && d.fluidDay > 0) {
+      const delta = gp.total - d.fluidDay;
+      if (delta > 15 && wp.rest >= -10) notes.push(hintLine("info", "Heute " + fmt(delta, 0) + " ml über dem Tagesziel" + (gp.open > 0 ? " – die offenen Gaben entfallen." : ".")));
+      else if (delta < -15 && gp.open === 0) notes.push(hintLine("warn", "Heute fehlen " + fmt(-delta, 0) + " ml zum Tagesziel – keine Gabe mehr offen."));
+      if (gp.uneven) notes.push('<div class="hint info gift-note">Vergangene und eigene Mengen bleiben, der Rest ist auf ' + (gp.open === 1 ? "die offene Gabe" : "die " + gp.open + " offenen Gaben") + ' verteilt. <button type="button" class="tlink" id="gift-reset" title="Alles wieder gleichmäßig auf alle Gaben verteilen">Neu aufteilen</button></div>');
+    }
     return notes.join("");
   }
   function zeitplanSettings(times) {
@@ -7353,14 +7430,23 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var n,r,i,a,
   // Was zwischen den Mahlzeiten gegeben wird (Tagesplan, Ausdruck, Erinnerungen) – Tee nur ungesüßt (keine Kohlenhydrate)
   const GIFT_DRINK = "Wasser oder Tee (ungesüßt)";
   // Wasser- und Schlafzeilen der Zeitleiste (die Mahlzeiten-Zeilen baut renderHeute): Uhrzeit · Menge · Dauer.
-  function zeitplanExtraRows(times, wp) {
+  function zeitplanExtraRows(times, wp, gp) {
     const rows = [];
     // zweizeilig wie die Mahlzeiten: oben der Name, darunter grau „130 ml · ca. 10 min“ (das „ca.“ fällt in den engen
     // Stufen weg; dort steht hinter der Abendgabe auch „· Schlafen 20:00“)
-    if (wp.per > 0) times.gifts.forEach(g => rows.push({ t: g.t, html: '<div class="zp-row water"><span class="zp-time">' + fmtHM(g.t) + '</span>' +
-      '<span class="zp-txt"><span class="zp-wname">' + GIFT_DRINK + (g.kind === "abend" ? '<span class="zp-sub"> vor dem Schlafen</span>' : '') + '</span>' +
-      '<span class="zp-vol zp-wmeta" title="etwa ' + WASSER_ML_MIN + ' ml pro Minute">' + fmt(wp.per, 0) + ' ml · <span class="ca">ca. </span>' + wasserMin(wp.per) + ' min' +
-      (g.kind === "abend" && times.schlaf != null ? '<span class="zp-sleep" title="Schlafen ' + fmtHM(times.schlaf) + '"> · Schlafen ' + fmtHM(times.schlaf) + '</span>' : '') + '</span></span></div>' }));
+    // Tipp auf die Zeile: eigene Menge für diese Gabe (der Rest passt sich an). Vergangene Gaben grau mit festgehaltener Menge.
+    times.gifts.forEach((g, k) => {
+      const ml = gp.ml[k], own = gp.own[k], done = gp.past[k];
+      if (!(ml > 0) && !own && giftEdit !== k) return; // offene Gabe ohne Menge entfällt
+      const sleep = g.kind === "abend" && times.schlaf != null ? '<span class="zp-sleep" title="Schlafen ' + fmtHM(times.schlaf) + '"> · Schlafen ' + fmtHM(times.schlaf) + '</span>' : '';
+      const meta = giftEdit === k
+        ? '<span class="zp-vol zp-wmeta zp-gift-edit"><input type="text" inputmode="numeric" autocomplete="off" class="amt-edit zp-gift-in" id="gift-in" aria-label="Menge in ml" value="' + fmt(ml, 0) + '"> ml ' +
+          '<button type="button" class="tlink" id="gift-ok">Übernehmen</button>' + (own ? '<button type="button" class="tlink" id="gift-own-reset">Zurücksetzen</button>' : '') + '<button type="button" class="tlink" id="gift-cancel">Abbrechen</button></span>'
+        : '<span class="zp-vol zp-wmeta" title="' + (done ? "festgehalten" : "etwa " + WASSER_ML_MIN + " ml pro Minute") + ' – tippen, um die Menge zu ändern">' + fmt(ml, 0) + ' ml' +
+          (done ? '' : ' · <span class="ca">ca. </span>' + wasserMin(ml) + ' min') + (own ? ' · eigene Menge' : '') + sleep + '</span>';
+      rows.push({ t: g.t, html: '<div class="zp-row water' + (done ? ' done' : '') + (own ? ' own' : '') + '"' + (giftEdit === k ? '' : ' role="button" tabindex="0"') + ' data-gift="' + k + '"><span class="zp-time">' + fmtHM(g.t) + '</span>' +
+        '<span class="zp-txt"><span class="zp-wname">' + GIFT_DRINK + (g.kind === "abend" ? '<span class="zp-sub"> vor dem Schlafen</span>' : '') + '</span>' + meta + '</span></div>' });
+    });
     if (times.schlaf != null) rows.push({ t: times.schlaf, html: '<div class="zp-row sleep"><span class="zp-time">' + fmtHM(times.schlaf) + '</span><span class="zp-txt">Schlafen</span></div>' });
     return rows;
   }
@@ -7372,6 +7458,24 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var n,r,i,a,
     });
     const tg = box.querySelector("#zp-toggle");
     if (tg) tg.addEventListener("click", () => { zpEdit = !zpEdit; renderHeute(); });
+    // Wassergaben: Tipp öffnet das Mengenfeld; Übernehmen/Enter setzt die eigene Menge, der Rest passt sich an
+    const redo = () => { renderHeute(); if (typeof renderHeader === "function") renderHeader(derived()); };
+    box.querySelectorAll(".zp-row.water[role=button]").forEach(r => {
+      const open = () => { giftEdit = num(r.dataset.gift); renderHeute(); const inp = document.getElementById("gift-in"); if (inp) { inp.focus(); try { inp.select(); } catch (e) {} } };
+      r.addEventListener("click", open);
+      r.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); open(); } });
+    });
+    const gi = box.querySelector("#gift-in");
+    if (gi) {
+      const k = giftEdit, done = () => { giftEdit = null; redo(); };
+      const apply = () => { const t = gi.value.trim().replace(",", "."), v = Number(t); if (t !== "" && isFinite(v) && v >= 0) giftSet(derived(), k, v); done(); };
+      gi.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); apply(); } else if (e.key === "Escape") { e.preventDefault(); done(); } });
+      const ok = box.querySelector("#gift-ok"); if (ok) ok.addEventListener("click", apply);
+      const rs = box.querySelector("#gift-own-reset"); if (rs) rs.addEventListener("click", () => { giftSet(derived(), k, null); done(); });
+      const cn = box.querySelector("#gift-cancel"); if (cn) cn.addEventListener("click", done);
+    }
+    const gr = document.getElementById("gift-reset");
+    if (gr) gr.addEventListener("click", () => { giftEdit = null; giftReset(); redo(); });
   }
 
   /* ---------- Erinnerungen (Web-Push über den eigenen Cloudflare-Dienst, siehe push-worker/) ----------
@@ -7398,8 +7502,10 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var n,r,i,a,
       items.push({ at: fmtHM(t - o.lead), tag: "m" + (i + 1), title: "Mahlzeit " + (i + 1) + " · " + fmtHM(t),
         body: (m.rec ? displayText(m.rec) + (slotNote(state.dayPlan[i], m.f) ? " · " + slotNote(state.dayPlan[i], m.f) : "") + " · ca. " : "Rezept noch offen · ca. ") + fmt(m.vol, 0) + " ml · " + (m.f && m.f.loeffel ? "zum Löffeln" : sondierMin(m.vol) + " min") });
     });
-    if (o.water && wp.per > 0) times.gifts.forEach((g, k) => {
-      items.push({ at: fmtHM(g.t - o.lead), tag: "w" + (k + 1), title: "Wasser oder Tee · " + fmtHM(g.t), body: fmt(wp.per, 0) + " ml " + GIFT_DRINK + (g.kind === "abend" ? " vor dem Schlafen" : "") + " · " + wasserMin(wp.per) + " min" });
+    const gp = giftPlan(d, wp, times);
+    if (o.water) times.gifts.forEach((g, k) => {
+      const gml = gp.ml[k]; if (!(gml > 0)) return;
+      items.push({ at: fmtHM(g.t - o.lead), tag: "w" + (k + 1), title: "Wasser oder Tee · " + fmtHM(g.t), body: fmt(gml, 0) + " ml " + GIFT_DRINK + (g.kind === "abend" ? " vor dem Schlafen" : "") + " · " + wasserMin(gml) + " min" });
     });
     return items;
   }

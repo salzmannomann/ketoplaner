@@ -314,6 +314,13 @@ der Erinnerung), darunter die Zutaten; Warnungen stehen rot mit „▲“ unter 
 („▲ Eiweiß 2,1 × Ziel“, „Eiweiß nur …“). Liegt eine Mahlzeit über 25 ml/kg auf einmal (z. B. bei 3
 Mahlzeiten), ist die Menge markiert. **„tauschen“** öffnet die Rezeptauswahl, ein Tipp
 öffnet das Rezept; offene Mahlzeiten stehen kursiv („Mahlzeit 3 · offen“) mit **„wählen“**.
+
+**Wassergaben im Tagesverlauf:** Die Restflüssigkeit wird gleichmäßig auf die Gaben verteilt. Ist
+die Uhrzeit einer Gabe vorbei (15 Minuten), bleibt ihre Menge stehen (grau) – ändert sich der Plan
+später, verteilt sich nur der Rest auf die noch offenen Gaben. Ein Tipp auf eine Gabe setzt eine
+**eigene Menge** (auch nachträglich für eine vergangene); der Rest passt sich an. **„Neu
+aufteilen“** unter der Zeitleiste verteilt wieder alles gleichmäßig. Das gilt jeweils für den
+heutigen Tag und wird mit den anderen Geräten abgeglichen.
 Die **Rezeptauswahl** ist ein Sheet („Rezept für 12:15“) mit Suchfeld; bei gefüllter Mahlzeit
 leert **„Leeren“** dort die Mahlzeit (mit **Rückgängig**). Erreicht ein geplantes Rezept die Verordnung nicht mehr (z. B. nach einer Änderung
 des Verhältnisses), ist es durchgestrichen markiert („passt nicht zu 1,5:1 – anderes Rezept

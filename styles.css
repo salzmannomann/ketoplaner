@@ -304,6 +304,13 @@ body.slot-dragging, body.slot-dragging * { cursor: grabbing !important; }
 /* Wasser blau, Schlafen grau – beide gepunktet getrennt */
 .zp-row.water, .zp-row.sleep { padding: 6px 0; border-top: 1px dotted var(--dot); font-size: var(--t-s); }
 .zp-row.water { color: var(--blue); }
+.zp-row.water[role=button] { cursor: pointer; }
+.zp-row.water.done { color: var(--grey); } /* Uhrzeit vorbei: Menge festgehalten */
+.zp-gift-edit { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; color: var(--ink); }
+.zp-gift-edit .zp-gift-in { width: 64px; text-align: right; font-size: var(--t-m); }
+.zp-gift-edit .tlink { min-height: 32px; font-size: var(--t-s); }
+.gift-note { line-height: 1.5; }
+.gift-note .tlink { display: inline; min-width: 0; min-height: 0; padding: 0; font-size: inherit; }
 .zp-row.water .zp-sub { color: var(--grey); }
 .zp-row.water .zp-wname, .zp-row.water .zp-wmeta { display: block; }
 .zp-row.water .zp-wmeta { margin-top: 1px; }
