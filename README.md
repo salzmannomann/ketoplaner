@@ -479,6 +479,12 @@ ohne Abhängigkeiten); Einrichtung Schritt für Schritt in `push-worker/ANLEITUN
 nur in der App vom Home-Bildschirm (iOS ab 16.4) bzw. in Browsern mit Push, auf jedem Gerät einzeln;
 ohne Internet keine Nachricht. **Testnachricht** prüft die Einrichtung.
 
+**Stumm schalten:** Auf einem Gerät mit eingeschalteten Erinnerungen steht im Tagesplan links neben
+„Uhrzeiten“ eine **Glocke**. Ein Tipp schaltet die Erinnerungen auf diesem Gerät stumm (z. B. an
+einem Arbeitstag): Der Dienst bekommt einen leeren Plan und schickt nichts mehr – so lange, bis
+man die Glocke wieder antippt. Stumm ist die Glocke gelb und durchgestrichen, darunter steht
+„Erinnerungen auf diesem Gerät stumm“. Andere Geräte sind davon nicht betroffen.
+
 ## Geräte abgleichen (freiwillig)
 
 Unter **Vorgaben → Erinnerungen und Daten → Geräte abgleichen** lassen sich iPhone, iPad und Computer auf denselben Stand

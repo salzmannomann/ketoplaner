@@ -191,9 +191,14 @@
     // steht in .dt-int und entfällt als Ganzes, wenn die Zeile zu knapp ist (nie mitten im Wort gekürzt).
     const tools = '<div class="day-tools"><span class="dt-range"><span class="dt-span">' + fmtHM(times.meals[0]) + '–' + fmtHM(times.meals[times.meals.length - 1]) + '</span>' +
         (times.interval != null ? '<span class="dt-int">· alle ' + fmtAbstand(times.interval) + '</span>' : '') + '</span>' +
+      // Glocke: Erinnerungen auf diesem Gerät stumm schalten (bis man sie wieder antippt) – nur, wo Erinnerungen an sind
+      (pushBellShown() ? '<button type="button" class="tlink bell-btn' + (state.settings.pushMute ? " muted" : "") + '" id="push-mute" aria-pressed="' + (state.settings.pushMute ? "true" : "false") + '" title="' +
+        (state.settings.pushMute ? "Erinnerungen sind stumm – antippen, um sie wieder einzuschalten" : "Erinnerungen auf diesem Gerät stumm schalten") + '">' + (state.settings.pushMute ? ICON.bellOff : ICON.bell) +
+        '<span class="vh">' + (state.settings.pushMute ? "Erinnerungen wieder einschalten" : "Erinnerungen stumm schalten") + '</span></button>' : '') +
       link("Uhrzeiten", 'id="zp-toggle" aria-expanded="' + (zpEdit ? "true" : "false") + '" title="Uhrzeiten einstellen"', zpEdit ? "open" : "") +
       link("Drucken", 'id="print-day" title="Tagesplan drucken"') +
-      link("Leeren", 'id="clear-day" title="Tagesplan leeren"', "danger") + '</div>';
+      link("Leeren", 'id="clear-day" title="Tagesplan leeren"', "danger") + '</div>' +
+      (pushBellShown() && state.settings.pushMute ? '<div class="hint attn mute-note">Erinnerungen auf diesem Gerät stumm</div>' : '');
     // Tagessumme in einer Mono-Zeile: Wert fett, Ziel grau (Ziel = ganzer Tag); Warnzustand → Wert rot.
     // Flüssigkeit = ganzer Tag laut Zeitplan (Mahlzeiten + Wassergaben); „ca.“, wenn offene Mahlzeiten geschätzt sind.
     const est = dm.known < d.mahl;
@@ -269,6 +274,7 @@
     });
     box.querySelectorAll(".empty-slot[data-pick]").forEach(b => b.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); openPicker(num(b.dataset.pick)); } }));
     const pd = box.querySelector("#print-day"); if (pd) pd.addEventListener("click", () => printDayPlan(d, facts));
+    const pmu = box.querySelector("#push-mute"); if (pmu) pmu.addEventListener("click", () => { pushMuteToggle(); });
     const cd = box.querySelector("#clear-day");
     if (cd) cd.addEventListener("click", () => {
       if (!state.dayPlan.some(sl => sl && sl.key)) return;

@@ -986,6 +986,51 @@ test("Wassergaben: gleichen die Mahlzeiten aus; vergangene bleiben, der Rest ver
   assert.deepEqual([...w2.document.querySelectorAll("#heute-content .zp-row.water")].map(r => parseInt(r.querySelector(".zp-wmeta").textContent, 10)), [135, 165, 105, 135]);
 });
 
+test("Erinnerungen stumm schalten: Glocke im Tagesplan, leerer Plan an den Dienst, bleibt stumm bis zum Wiedereinschalten", async () => {
+  const posts = [];
+  const pre = (win) => {
+    // Gerät, das Push kann und angemeldet ist; der Dienst wird mitgeschnitten
+    const sub = { endpoint: "https://push.example/abc", toJSON: () => ({ endpoint: "https://push.example/abc", keys: { p256dh: "x", auth: "y" } }) };
+    Object.defineProperty(win.navigator, "serviceWorker", { value: { ready: Promise.resolve({ pushManager: { getSubscription: async () => sub } }), addEventListener() {}, register: async () => ({}) }, configurable: true });
+    win.PushManager = function () {}; win.Notification = { permission: "granted", requestPermission: async () => "granted" };
+    win.fetch = async (url, opt) => { posts.push({ url: String(url), body: opt && opt.body ? JSON.parse(opt.body) : null }); return { ok: true, status: 200, json: async () => ({ ok: true }) }; };
+  };
+  const wait = (ms) => new Promise(r => setTimeout(r, ms));
+  const syncs = () => posts.filter(p => /\/api\/sync$/.test(p.url));
+  const plan = { dayPlan: ["Compleat & KetoCal", "Compleat & KetoCal", "Compleat & KetoCal", "Compleat & KetoCal"].map(n => ({ key: "std:" + n })) };
+  // Ohne eingeschaltete Erinnerungen: keine Glocke
+  const w0 = boot(Object.assign({ settings: { mahlzeiten: 4, view: "heute" } }, plan), pre);
+  assert.equal($(w0, "push-mute"), null);
+  // Mit Erinnerungen: Glocke links in der Werkzeugzeile, nicht stumm
+  const w = boot(Object.assign({ settings: { mahlzeiten: 4, view: "heute", pushOn: true } }, plan), pre);
+  let bell = $(w, "push-mute");
+  assert.ok(bell && !bell.classList.contains("muted")); assert.equal(bell.getAttribute("aria-pressed"), "false");
+  assert.equal(w.document.querySelector("#heute-content .mute-note"), null);
+  assert.deepEqual([...w.document.querySelectorAll("#heute-content .day-tools .tlink")].map(b => b.textContent), ["Erinnerungen stumm schalten", "Uhrzeiten", "Drucken", "Leeren"]);
+  // Stumm: der Dienst bekommt sofort einen leeren Plan, der Tagesplan zeigt es gelb
+  fire(w, bell); await wait(30);
+  assert.equal(syncs().length, 1); assert.deepEqual(syncs()[0].body.items, []);
+  bell = $(w, "push-mute");
+  assert.ok(bell.classList.contains("muted")); assert.equal(bell.getAttribute("aria-pressed"), "true");
+  assert.equal(w.document.querySelector("#heute-content .mute-note").textContent, "Erinnerungen auf diesem Gerät stumm");
+  assert.equal(JSON.parse(w.localStorage.getItem("ketoplaner.v5")).settings.pushMute, true);
+  assert.match($(w, "push-status").textContent, /^Stumm geschaltet/);
+  // Bleibt stumm – auch nach einer Planänderung und nach dem Neustart der App geht nichts hinaus
+  const st = JSON.parse(w.localStorage.getItem("ketoplaner.v5"));
+  const w2 = boot(st, pre); await wait(1000);
+  assert.ok($(w2, "push-mute").classList.contains("muted"));
+  assert.ok(syncs().every(p => p.body.items.length === 0), "stumm: nie Erinnerungen an den Dienst");
+  // Wieder einschalten: der aktuelle Plan geht hinaus (4 Mahlzeiten + 4 Gaben)
+  const before = syncs().length;
+  fire(w2, $(w2, "push-mute")); await wait(30);
+  assert.equal(syncs().length, before + 1); assert.equal(syncs()[before].body.items.length, 8);
+  assert.ok(!$(w2, "push-mute").classList.contains("muted"));
+  assert.equal(w2.document.querySelector("#heute-content .mute-note"), null);
+  assert.equal(JSON.parse(w2.localStorage.getItem("ketoplaner.v5")).settings.pushMute, undefined);
+  // „stumm“ ist eine Einstellung nur dieses Geräts (wird nicht abgeglichen)
+  assert.match(CODE, /SYNC_LOCAL_SETTINGS = \[[^\]]*"pushMute"/);
+});
+
 test("Milchreis & Öl: behält sein Wasser (sonst zu dick zum Sondieren), wird nicht auf 1,5 kcal/ml verringert", () => {
   const w = boot({ settings: { kcal: 752, ratio: 1.5, mahlzeiten: 4, mctShare: 0 } });
   const c = openRecipe(w, "Milchreis & Öl");

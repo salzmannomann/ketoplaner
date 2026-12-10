@@ -1,7 +1,9 @@
   /* ---------- Erinnerungen (Web-Push über den eigenen Cloudflare-Dienst, siehe push-worker/) ----------
      Die App meldet das Gerät beim Dienst an und schickt ihm die Erinnerungen des Tages (Uhrzeit, Titel, Text).
      Der Dienst verschickt sie täglich zur fälligen Minute, bis ein neuer Plan kommt. Abgeglichen wird
-     automatisch, sobald sich Uhrzeiten, Rezepte oder Wassergaben ändern (und einmal am Tag beim Öffnen). */
+     automatisch, sobald sich Uhrzeiten, Rezepte oder Wassergaben ändern (und einmal am Tag beim Öffnen).
+     Stumm (Glocke im Tagesplan, settings.pushMute, nur dieses Gerät): Der Dienst bekommt einen leeren Plan und schickt
+     nichts mehr, bis man die Glocke wieder antippt – dann geht der aktuelle Plan wieder hinaus. */
   const PUSH_URL_DEFAULT = "https://hamham-push.klemens-sailer.workers.dev"; // eigener Worker (in den Vorgaben änderbar)
   function pushUrl() { return String(state.settings.pushUrl || PUSH_URL_DEFAULT || "").trim().replace(/\/+$/, ""); }
   function pushSupport() {
@@ -48,7 +50,7 @@
   async function pushSync(force) {
     if (!state.settings.pushOn || !pushUrl() || !pushSupport().ok) return;
     const tz = (Intl.DateTimeFormat().resolvedOptions().timeZone) || "Europe/Vienna";
-    const items = pushItems(derived()), today = new Date().toDateString();
+    const items = state.settings.pushMute ? [] : pushItems(derived()), today = new Date().toDateString();
     const sig = JSON.stringify([tz, items]);
     let last = null; try { last = JSON.parse(localStorage.getItem(PUSH_SYNC_KEY) || "null"); } catch (e) {}
     if (!force && last && last.sig === sig && last.day === today) return;
@@ -76,8 +78,19 @@
     } catch (e) { showToast("Einschalten fehlgeschlagen: " + escapeHtml(errorText(e))); }
     renderPushCard();
   }
+  // Glocke im Tagesplan: nur auf Geräten, die Erinnerungen bekommen
+  const pushBellShown = () => !!state.settings.pushOn && pushSupport().ok;
+  // Stumm schalten bzw. wieder einschalten – gleich an den Dienst melden; klappt das nicht (keine Verbindung), sagt es die Meldung
+  async function pushMuteToggle() {
+    const mute = !state.settings.pushMute;
+    if (mute) state.settings.pushMute = true; else delete state.settings.pushMute;
+    save(); renderHeute(); renderPushCard();
+    await pushSync(true);
+    showToast(pushError ? escapeHtml(pushError) : mute ? "Erinnerungen stumm – auf diesem Gerät, bis du die Glocke wieder antippst" : "Erinnerungen wieder eingeschaltet");
+    renderHeute();
+  }
   async function pushDisable() {
-    state.settings.pushOn = false; save();
+    state.settings.pushOn = false; delete state.settings.pushMute; save();
     try {
       const sub = await pushSubscription(false);
       if (sub) { try { await pushPost("/api/remove", { endpoint: sub.endpoint }); } catch (e) {} await sub.unsubscribe(); }
@@ -99,11 +112,12 @@
     let last = null; try { last = JSON.parse(localStorage.getItem(PUSH_SYNC_KEY) || "null"); } catch (e) {}
     // Rot nur, wenn Erinnerungen wirklich nicht gehen: Gerät kann kein Push, Mitteilungen blockiert, Fehler beim Abgleich
     let denied = false; try { denied = sup.ok && window.Notification && Notification.permission === "denied"; } catch (e) {}
-    st.className = "note " + ((!sup.ok && !sup.hint) || denied || pushError ? "warn" : on ? "tip" : "info");
+    st.className = "note " + ((!sup.ok && !sup.hint) || denied || pushError ? "warn" : on && s.pushMute ? "attn" : on ? "tip" : "info");
     st.innerHTML = !sup.ok ? escapeHtml(sup.why)
       : denied ? (isIOS() ? "Mitteilungen sind nicht erlaubt – in den iPhone-Einstellungen unter Mitteilungen → HamHam Keto erlauben." : "Mitteilungen sind für diese Seite blockiert – in den Browser-Einstellungen erlauben.")
       : !pushUrl() ? "Noch nicht eingerichtet: Adresse des Dienstes unter „Wie funktioniert das?“ eintragen."
       : pushError ? escapeHtml(pushError)
+      : on && s.pushMute ? "<strong>Stumm geschaltet</strong> – auf diesem Gerät kommen keine Erinnerungen, bis du die Glocke im Tagesplan wieder antippst."
       : on ? "<strong>Eingeschaltet</strong>" + (last ? " · " + last.n + " Erinnerungen am Tag, zuletzt abgeglichen " + new Date(last.at).toLocaleTimeString("de-AT", { hour: "2-digit", minute: "2-digit" }) : "")
       : "Ausgeschaltet.";
     const t = document.getElementById("push-toggle"); if (t) { t.textContent = on ? "Ausschalten" : "Erinnerungen einschalten"; t.className = on ? "tlink push-off" : "btn primary"; t.disabled = !sup.ok; }

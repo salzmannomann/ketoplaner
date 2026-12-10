@@ -243,6 +243,10 @@ td:first-child { font-family: var(--f-sans); font-size: var(--t-s); }
 .day-sum { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 4px 8px; font-family: var(--f-mono); font-size: var(--t-xs); color: var(--grey); }
 .day-tools { display: flex; align-items: center; gap: 4px; margin: -6px -6px 0; }
 .day-tools .dt-range { flex: 1; min-width: 0; padding-left: 6px; font-size: var(--t-s); color: var(--grey); }
+/* Glocke: Erinnerungen stumm schalten – stumm gelb und durchgestrichen (Achtung, kein Fehler) */
+.day-tools .bell-btn { min-width: 36px; padding: 0 4px; text-decoration: none; border-bottom: 0; color: var(--ink); }
+.day-tools .bell-btn.muted, .hint.attn.mute-note { color: var(--yellow); }
+.mute-note { padding: 0 0 8px; }
 /* Uhrzeiten und Abstand nebeneinander; passt der Abstand nicht mehr, bricht er in eine zweite, abgeschnittene Zeile
    um und ist damit als Ganzes ausgeblendet */
 .day-tools .dt-range { display: flex; flex-wrap: wrap; align-content: flex-start; height: 20px; line-height: 20px; overflow: hidden; }

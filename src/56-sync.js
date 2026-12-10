@@ -17,7 +17,7 @@
   const SYNC_KEY = "ketoplaner.sync";
   const SYNC_PARTS = ["favorites", "savedRecipes", "scales", "water", "waterK", "portion", "dayPlan", "basis", "customFoods", "hiddenRecipes", "foodOverrides", "growth", "kids"];
   const SYNC_SCHEMA = 2; // erhöhen, wenn neue Einheiten dazukommen (2: Kinder)
-  const SYNC_LOCAL_SETTINGS = ["grKid", "view", "filter", "sort", "onlyQuelle", "hideKeto", "onlyKeto", "detailTab", "detailNutr", "theme", "pushOn", "pushUrl", "pushMeals", "pushWater", "pushLead"];
+  const SYNC_LOCAL_SETTINGS = ["grKid", "view", "filter", "sort", "onlyQuelle", "hideKeto", "onlyKeto", "detailTab", "detailNutr", "theme", "pushOn", "pushMute", "pushUrl", "pushMeals", "pushWater", "pushLead"];
   const PAIR_ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
   let syncMeta = null, syncBusy = false, syncAgain = false, syncTimer = null, syncError = "", syncLastJson = null;
 
